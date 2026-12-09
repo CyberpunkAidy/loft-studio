@@ -2,14 +2,14 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
-## In review
+## 2026-12-09
 
-- **Send a plan to pay** ([decision 52](Decisions), [Payments](Payments#sending-a-plan-to-pay))
+- **Send a plan to pay** ([decision 52](Decisions), [Payments](Payments#sending-a-plan-to-pay), [#51](https://github.com/CyberpunkAidy/loft-studio/pull/51))
   - **Admin → Members → (the member) → Send a plan to pay:** pick a plan, add a message if you like. The member gets an email with **Pay now**.
   - **The link works without signing in** and opens Stripe Checkout for that plan; once paid, the plan is on their account as with any online purchase. Signed-in members also see it under Plans & billing.
   - **Lasts 7 days.** Staff can copy the link or cancel it; sending the same plan again replaces it.
 
-- **Remove from studio** ([decision 51](Decisions), [Accounts and Data](Accounts-and-Data#removing-a-member-from-a-studio))
+- **Remove from studio** ([decision 51](Decisions), [Accounts and Data](Accounts-and-Data#removing-a-member-from-a-studio), [#51](https://github.com/CyberpunkAidy/loft-studio/pull/51))
   - **Admin → Members → (the member) → Remove from studio.** The card lists what will change before the admin confirms.
   - **That studio only:** renewing memberships are cancelled in Stripe first (nothing changes if Stripe fails), upcoming classes and waitlist places are cancelled and the waitlist moves up, series withdrawn, plans ended with no refund, family members archived, check-in tags revoked. One email tells the member their membership has ended.
   - **Kept:** their Loft account and other studios, sales, payments, signed waivers and class history. They can join again.
