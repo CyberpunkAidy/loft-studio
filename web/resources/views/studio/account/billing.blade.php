@@ -5,6 +5,21 @@
 @section('content')
 @include('studio.account._tabs')
 
+@if ($toPay->isNotEmpty())
+    <h2>Waiting for you to pay</h2>
+    <div class="list" style="margin-bottom:1.5rem">
+        @foreach ($toPay as $pr)
+            <div class="card item">
+                <div>
+                    <strong>{{ $pr->plan->name }}</strong>
+                    <div class="muted small">{{ $pr->plan->priceLabel() }} · {{ $studio->name }} set this up for you · until {{ $studio->local($pr->expires_at)->format('M j') }}</div>
+                </div>
+                <a class="btn btn-small" href="{{ $pr->url() }}">Pay now</a>
+            </div>
+        @endforeach
+    </div>
+@endif
+
 @if ($entitlements->isEmpty())
     <div class="card empty">You don’t have a membership or class credits yet.</div>
 @else

@@ -83,6 +83,8 @@ class MemberController extends Controller
                 ->latest('occurred_at')->latest('id')->limit(40)->get(),
             'deliveries' => MessageDelivery::where('studio_id', $studio->id)->where('user_id', $member->id)->latest('id')->limit(15)->get(),
             'removal' => $member->pivot->role === 'member' ? app(StudioRemoval::class)->preview($studio, $member) : null,
+            'paymentRequests' => $studio->paymentRequests()->with('plan')->where('user_id', $member->id)->latest('id')->limit(5)->get(),
+            'payablePlans' => $studio->plans()->where('active', true)->whereNotNull('stripe_price_id')->orderBy('sort')->orderBy('id')->get(),
         ]);
     }
 

@@ -40,6 +40,7 @@ class MessageDelivery extends Model
         'text_test' => 'Test text',
         'text_reply' => 'A member’s text, forwarded',
         'removed_from_studio' => 'Membership ended by the studio',
+        'payment_request' => 'A plan to pay online',
     ];
 
     /** Texts go on from sent (Twilio has it) to delivered (the phone has it), when Twilio reports back. */

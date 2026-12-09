@@ -35,6 +35,8 @@ class DomainEvent extends Model
         'entitlement.cancel_unscheduled' => 'Membership no longer ending',
         'entitlement.ended' => 'Plan ended',
         'payment.failed' => 'Membership payment failed',
+        'payment_request.sent' => 'Sent a plan to pay',
+        'payment_request.cancelled' => 'Plan to pay cancelled',
         'checkout.failed' => 'Payment didn’t go through',
         'order.paid' => 'Paid',
         'order.voided' => 'Payment voided',
@@ -112,6 +114,8 @@ class DomainEvent extends Model
             },
             'order.paid' => 'Paid '.Money::format((int) ($p['total_cents'] ?? 0), $p['currency'] ?? 'usd')
                 .(! empty($p['items']) ? ' for '.implode(' + ', $p['items']) : '').(isset($p['number']) ? ' (#'.$p['number'].')' : ''),
+            'payment_request.sent' => 'Sent '.($p['plan_name'] ?? 'a plan').' to pay online',
+            'payment_request.cancelled' => ($p['plan_name'] ?? 'Plan').' to pay cancelled'.(($p['reason'] ?? null) === 'replaced' ? ' (sent again)' : ''),
             'order.voided' => 'Payment voided'.(isset($p['number']) ? ' (#'.$p['number'].')' : ''),
             'order.refunded' => 'Refunded '.Money::format((int) ($p['amount_cents'] ?? 0), $p['currency'] ?? 'usd')
                 .(empty($p['full']) ? ' (part of the payment)' : '').(isset($p['number']) ? ' (#'.$p['number'].')' : '')

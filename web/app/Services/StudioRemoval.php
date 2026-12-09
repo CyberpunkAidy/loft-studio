@@ -110,6 +110,7 @@ class StudioRemoval
             $this->activeEntitlements($studio, $member)->each(fn (Entitlement $e) => $e->update(['status' => 'cancelled', 'expires_at' => now()]));
             Attendee::where('studio_id', $studio->id)->where('user_id', $member->id)->where('status', 'active')->update(['status' => 'archived']);
             $this->tags($studio, $member)->update(['revoked_at' => now()]);
+            $studio->paymentRequests()->where('user_id', $member->id)->where('status', 'open')->update(['status' => 'cancelled', 'cancelled_at' => now()]); // their Pay now links stop working
             MemberSnapshot::where('studio_id', $studio->id)->where('user_id', $member->id)->delete();
             MemberRiskScore::where('studio_id', $studio->id)->where('user_id', $member->id)->delete();
             $membership->delete();

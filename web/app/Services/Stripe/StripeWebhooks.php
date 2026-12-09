@@ -15,6 +15,7 @@ use App\Services\Bookings;
 use App\Services\DomainEvents;
 use App\Services\Entitlements;
 use App\Services\Orders;
+use App\Services\PaymentRequests;
 use App\Services\SeriesSignups;
 use App\Services\Shop;
 use App\Support\BookingException;
@@ -195,6 +196,7 @@ class StripeWebhooks
 
         if ($entitlement) {
             $this->orders->recordCheckout($studio, $cs, $entitlement); // one-time payments; memberships record their invoices
+            PaymentRequests::paid($studio, $meta, $entitlement);
         }
         [$booking, $error] = $this->completeBooking($studio, $entitlement, $user, $meta);
 

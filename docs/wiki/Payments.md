@@ -13,6 +13,17 @@ There are three ways money comes in, plus merchandise: sold at the front-desk [p
 - **Fulfilment:** the plan is granted when Checkout completes, through the return page and the webhook, whichever arrives first. If the member was booking a class, the booking completes too.
 - **Members manage their own billing** (cards, invoices, cancelling at the end of a period) in Stripe's billing portal, from Plans & billing.
 
+### Sending a plan to pay
+
+Staff can choose a plan for a member and send it for them to pay online ([decision 52](Decisions)). On the member's admin page, **Send a plan to pay** takes a plan and an optional message:
+- **The email:** "*Plan* is ready for you", with the price, what it includes, the message, and a **Pay now** button. Replies go to the studio.
+- **The link** (`/{studio}/pay/{id}`) is signed and works **without signing in**, so a member who hasn't chosen a password (an imported one, say) can still pay. It shows the plan and a **Pay** button that opens Stripe Checkout for that plan, for that member, as an ordinary online purchase. The Checkout Session carries `loft_payment_request_id`.
+- **When it's paid,** the plan is granted as in any online purchase (receipt included), and the request is marked paid. A bank payment that's still clearing is handled as [above](#2-delayed-payments-bank-debit-and-similar).
+- **Signed in,** the member also sees it under **Plans & billing → Waiting for you to pay**.
+- **It lasts 7 days.** Staff can **Copy link** (to text it, say) or **Cancel** it. Sending the same plan again replaces the earlier link, and removing the member from the studio cancels it.
+- **Which plans:** active ones connected to Stripe, at a studio that takes online payments. The price is the plan's own; for a special price, make a plan for it.
+- **Stored** in `payment_requests`: the member, the plan, who sent it, the message, its status (open, paid or cancelled; an open one past `expires_at` has expired) and the plan it became.
+
 ## 2. Delayed payments (bank debit and similar)
 
 - **Who controls payment methods:** each studio chooses them in its Stripe Dashboard (Settings → Payment methods): cards, Apple Pay, Google Pay, Link, bank debit (ACH) and others.

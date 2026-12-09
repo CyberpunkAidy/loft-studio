@@ -263,6 +263,9 @@ class StripeClient
         if (! empty($context['continues'])) {
             $metadata['continues_entitlement_id'] = (int) $context['continues']; // an imported membership this one carries on
         }
+        if (! empty($context['payment_request'])) {
+            $metadata['loft_payment_request_id'] = (int) $context['payment_request']; // a plan staff sent to pay (decision 52)
+        }
         $params = [
             'customer' => $this->ensureCustomer($studio, $user),
             'mode' => $plan->isRecurring() ? 'subscription' : 'payment',

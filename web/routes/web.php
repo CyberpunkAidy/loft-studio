@@ -106,6 +106,10 @@ Route::prefix('{studio}')
         Route::get('/welcome/{member}', [Studio\WelcomeController::class, 'show'])->name('welcome');
         Route::post('/welcome/{member}', [Studio\WelcomeController::class, 'store'])->middleware('throttle:10,1')->name('welcome.store');
         Route::post('/unsubscribe/{member}', [Studio\UnsubscribeController::class, 'store'])->middleware(['signed', 'throttle:20,1'])->name('unsubscribe.store');
+        // A plan staff sent to pay (decision 52): a signed link, no sign-in needed.
+        Route::get('/pay/{paymentRequest}', [Studio\PayController::class, 'show'])->whereNumber('paymentRequest')->name('pay');
+        Route::post('/pay/{paymentRequest}', [Studio\PayController::class, 'start'])->whereNumber('paymentRequest')->middleware(['throttle:20,1', 'demo.off:payments'])->name('pay.start');
+        Route::get('/pay/{paymentRequest}/done', [Studio\PayController::class, 'done'])->whereNumber('paymentRequest')->name('pay.done');
 
         // Members
         Route::middleware(['auth', 'studio.role:member'])->group(function () {
@@ -200,6 +204,8 @@ Route::prefix('{studio}')
                 Route::get('members/{member}', [Admin\MemberController::class, 'show'])->name('members.show');
                 Route::post('members/{member}/plans', [Admin\MemberController::class, 'grant'])->name('members.grant');
                 Route::delete('members/{member}', [Admin\MemberController::class, 'destroy'])->name('members.destroy');
+                Route::post('members/{member}/requests', [Admin\PaymentRequestController::class, 'store'])->middleware('throttle:30,1')->name('members.requests.store');
+                Route::delete('payment-requests/{paymentRequest}', [Admin\PaymentRequestController::class, 'destroy'])->name('payment-requests.destroy');
                 Route::post('members/{member}/tags', [Admin\AccessController::class, 'storeTag'])->name('members.tags.store');
                 Route::post('tags/{accessCredential}/revoke', [Admin\AccessController::class, 'revokeTag'])->name('tags.revoke');
                 Route::get('access', [Admin\AccessController::class, 'index'])->name('access.index');

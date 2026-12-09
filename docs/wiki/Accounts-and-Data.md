@@ -33,7 +33,7 @@ Admins remove a member under **Admin → Members → (the member) → Remove fro
 3. **Upcoming classes** they're booked or waitlisted for are cancelled, quietly (no cancellation email per class), and seats they held go to the waitlist.
 4. **Plans end** now, with no refund: class packs, memberships paid in person and comps.
 5. **Their family members are archived** and their check-in tags revoked, so the tags stop working at the kiosk.
-6. **Their nightly snapshots and churn risk scores are deleted,** and their membership row (`studio_users`) goes. The removal is recorded as `member.removed`, with who did it.
+6. **Their nightly snapshots and churn risk scores are deleted,** any plans sent to them to pay are cancelled, and their membership row (`studio_users`) goes. The removal is recorded as `member.removed`, with who did it.
 7. **One email** ("Your membership has ended") if anything they'd booked or paid for was cancelled.
 
 What stays: their Loft account and their other studios, past sales and payments, signed waivers, attended classes and their activity history. They can join the studio again later and start fresh; their old family members stay archived.
