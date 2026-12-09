@@ -24,6 +24,22 @@ What stays:
 - **Signed waivers** stay with each studio, unlinked from the person.
 - **Payment history** stays in each studio's Stripe account. That data belongs to the studio.
 
+## Removing a member from a studio
+
+Admins remove a member under **Admin → Members → (the member) → Remove from studio** ([decision 51](Decisions)). The card lists what will change before they confirm. It takes the person out of **that studio only** (`App\Services\StudioRemoval`), in this order:
+
+1. **Billing stops first.** Renewing memberships are cancelled in the studio's Stripe account. If Stripe can't be reached, nothing changes and the admin is told.
+2. **Series:** they're withdrawn from any series they're in, which cancels its classes and make-up credits.
+3. **Upcoming classes** they're booked or waitlisted for are cancelled, quietly (no cancellation email per class), and seats they held go to the waitlist.
+4. **Plans end** now, with no refund: class packs, memberships paid in person and comps.
+5. **Their family members are archived** and their check-in tags revoked, so the tags stop working at the kiosk.
+6. **Their nightly snapshots and churn risk scores are deleted,** any plans sent to them to pay are cancelled, and their membership row (`studio_users`) goes. The removal is recorded as `member.removed`, with who did it.
+7. **One email** ("Your membership has ended") if anything they'd booked or paid for was cancelled.
+
+What stays: their Loft account and their other studios, past sales and payments, signed waivers, attended classes and their activity history. They can join the studio again later and start fresh; their old family members stay archived.
+
+Staff are removed on the Staff page, and instructors can't remove anyone.
+
 ## Studio owners
 
 A studio must always have an owner.

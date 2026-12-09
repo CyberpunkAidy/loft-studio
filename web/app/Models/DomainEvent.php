@@ -21,6 +21,7 @@ class DomainEvent extends Model
     /** Every type, and how the member timeline describes it. */
     public const TYPES = [
         'member.joined' => 'Joined',
+        'member.removed' => 'Removed from the studio',
         'booking.booked' => 'Booked',
         'booking.waitlisted' => 'Joined the waitlist',
         'booking.promoted' => 'Moved in from the waitlist',
@@ -34,6 +35,8 @@ class DomainEvent extends Model
         'entitlement.cancel_unscheduled' => 'Membership no longer ending',
         'entitlement.ended' => 'Plan ended',
         'payment.failed' => 'Membership payment failed',
+        'payment_request.sent' => 'Sent a plan to pay',
+        'payment_request.cancelled' => 'Plan to pay cancelled',
         'checkout.failed' => 'Payment didn’t go through',
         'order.paid' => 'Paid',
         'order.voided' => 'Payment voided',
@@ -86,7 +89,7 @@ class DomainEvent extends Model
         $label = self::TYPES[$this->type] ?? $this->type;
 
         return match ($this->type) {
-            'booking.cancelled' => match ($p['by'] ?? null) {
+            'booking.cancelled' => ! empty($p['removed']) ? 'Cancelled (removed from the studio)' : match ($p['by'] ?? null) {
                 'studio' => 'Class cancelled by the studio',
                 'staff' => 'Removed by staff',
                 'waitlist' => 'Dropped from the waitlist (no plan covered it)',
@@ -111,6 +114,8 @@ class DomainEvent extends Model
             },
             'order.paid' => 'Paid '.Money::format((int) ($p['total_cents'] ?? 0), $p['currency'] ?? 'usd')
                 .(! empty($p['items']) ? ' for '.implode(' + ', $p['items']) : '').(isset($p['number']) ? ' (#'.$p['number'].')' : ''),
+            'payment_request.sent' => 'Sent '.($p['plan_name'] ?? 'a plan').' to pay online',
+            'payment_request.cancelled' => ($p['plan_name'] ?? 'Plan').' to pay cancelled'.(($p['reason'] ?? null) === 'replaced' ? ' (sent again)' : ''),
             'order.voided' => 'Payment voided'.(isset($p['number']) ? ' (#'.$p['number'].')' : ''),
             'order.refunded' => 'Refunded '.Money::format((int) ($p['amount_cents'] ?? 0), $p['currency'] ?? 'usd')
                 .(empty($p['full']) ? ' (part of the payment)' : '').(isset($p['number']) ? ' (#'.$p['number'].')' : '')

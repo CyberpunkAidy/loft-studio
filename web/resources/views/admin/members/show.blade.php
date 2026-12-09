@@ -263,6 +263,71 @@
                 </form>
             @endif
         </div>
+        <div class="card" id="send-plan">
+            <h3>Send a plan to pay</h3>
+            <p class="muted small">{{ $member->first_name }} gets an email with a <strong>Pay now</strong> link. Once they pay online, the plan is on their account. The link works for {{ \App\Models\PaymentRequest::DAYS }} days.</p>
+            @if (! $studio->stripeReady())
+                <p class="muted small" style="margin:0"><a href="{{ route('studio.admin.payments') }}">Connect Stripe</a> first, so members can pay online.</p>
+            @elseif ($payablePlans->isEmpty())
+                <p class="muted small" style="margin:0">None of your plans can be bought online yet. <a href="{{ route('studio.admin.plans.index') }}">Check your plans</a>.</p>
+            @else
+                <form method="post" action="{{ route('studio.admin.members.requests.store', ['member' => $member]) }}" class="form">
+                    @csrf
+                    <x-select name="request_plan_id" label="Plan" :options="$payablePlans->mapWithKeys(fn ($p) => [$p->id => $p->name.' · '.$p->priceLabel()])->all()" />
+                    <x-field name="request_note" label="Message (optional)" maxlength="500" placeholder="Here’s the membership we talked about!" />
+                    <button class="btn btn-small">Send</button>
+                </form>
+            @endif
+            @if ($paymentRequests->isNotEmpty())
+                <div class="list" style="margin-top:1rem">
+                    @foreach ($paymentRequests as $pr)
+                        <div class="small">
+                            <strong>{{ $pr->plan?->name ?? 'A plan' }}</strong>
+                            <span @class(['badge', 'badge-mine' => $pr->state() === 'paid', 'badge-warn' => $pr->state() === 'open', 'badge-muted' => in_array($pr->state(), ['cancelled', 'expired'], true)])>{{ $pr->stateLabel() }}</span>
+                            <div class="muted">Sent {{ $studio->local($pr->created_at)->format('M j') }}@if ($pr->state() === 'open') · works until {{ $studio->local($pr->expires_at)->format('M j') }}@elseif ($pr->paid_at) · paid {{ $studio->local($pr->paid_at)->format('M j') }}@endif</div>
+                            @if ($pr->isOpen())
+                                <div class="row" style="gap:.75rem; margin-top:.4rem">
+                                    <input type="hidden" id="f-pay-link-{{ $pr->id }}" value="{{ $pr->url() }}">
+                                    <button type="button" class="btn btn-secondary btn-small" data-copy="#f-pay-link-{{ $pr->id }}" title="To send it another way, like a text">Copy link</button>
+                                    <form method="post" action="{{ route('studio.admin.payment-requests.destroy', ['paymentRequest' => $pr]) }}" class="inline" data-confirm="Cancel this link? {{ $member->first_name }} won’t be able to pay with it.">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="link link-danger small">Cancel</button>
+                                    </form>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+        @if ($removal)
+            @php
+                $ending = array_values(array_unique([...$removal['renewing'], ...$removal['plans']]));
+                $changes = array_filter([
+                    $removal['bookings'] ? $removal['bookings'].' upcoming '.($removal['bookings'] === 1 ? 'class is' : 'classes are').' cancelled, and the waitlist moves up' : null,
+                    $ending ? (count($ending) === 1 ? 'Plan ends' : 'Plans end').' now, with no refund: '.implode(', ', $ending).($removal['renewing'] ? ' (Stripe stops renewing it)' : '') : null,
+                    $removal['series'] ? 'Withdrawn from '.implode(', ', $removal['series']) : null,
+                    $removal['tags'] ? ($removal['tags'] === 1 ? 'Their check-in tag stops working' : 'Their '.$removal['tags'].' check-in tags stop working') : null,
+                ]);
+            @endphp
+            <div class="card" id="remove">
+                <h3>Remove from studio</h3>
+                <p class="muted small">Takes {{ $member->first_name }} out of {{ $studio->name }} only. Their Loft account stays, and they can join again later.</p>
+                @if ($changes)
+                    <ul class="small" style="margin:0 0 .75rem; padding-left:1.1rem">
+                        @foreach ($changes as $change)<li>{{ $change }}</li>@endforeach
+                    </ul>
+                    <p class="muted small">They get one email saying their membership has ended.</p>
+                @endif
+                <p class="muted small">Past sales, payments, signed waivers and class history stay in your records.</p>
+                <form method="post" action="{{ route('studio.admin.members.destroy', ['member' => $member]) }}" data-confirm="Remove {{ $member->name }} from {{ $studio->name }}?{{ $changes ? ' Their upcoming classes are cancelled and their plans end now, with no refund.' : '' }}">
+                    @csrf
+                    @method('DELETE')
+                    <button class="btn btn-small btn-danger">Remove from studio</button>
+                </form>
+            </div>
+        @endif
     </aside>
 </div>
 @endsection

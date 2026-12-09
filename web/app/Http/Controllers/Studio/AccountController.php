@@ -81,6 +81,7 @@ class AccountController extends Controller
                 ->get(),
             'canOpenPortal' => $studio->stripeReady() && $membership?->stripe_customer_id,
             'orders' => $studio->orders()->sales()->with('items')->where('user_id', $request->user()->id)->latest('paid_at')->latest('id')->limit(20)->get(),
+            'toPay' => $studio->paymentRequests()->open()->with('plan')->where('user_id', $request->user()->id)->latest('id')->get(),
         ]);
     }
 
