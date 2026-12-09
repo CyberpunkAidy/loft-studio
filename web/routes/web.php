@@ -199,6 +199,7 @@ Route::prefix('{studio}')
                 Route::delete('import/{import}', [Admin\ImportController::class, 'destroy'])->whereNumber('import')->name('imports.destroy');
                 Route::get('members/{member}', [Admin\MemberController::class, 'show'])->name('members.show');
                 Route::post('members/{member}/plans', [Admin\MemberController::class, 'grant'])->name('members.grant');
+                Route::delete('members/{member}', [Admin\MemberController::class, 'destroy'])->name('members.destroy');
                 Route::post('members/{member}/tags', [Admin\AccessController::class, 'storeTag'])->name('members.tags.store');
                 Route::post('tags/{accessCredential}/revoke', [Admin\AccessController::class, 'revokeTag'])->name('tags.revoke');
                 Route::get('access', [Admin\AccessController::class, 'index'])->name('access.index');

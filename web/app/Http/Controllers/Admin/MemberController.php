@@ -13,6 +13,8 @@ use App\Models\StudioUser;
 use App\Models\User;
 use App\Services\ChurnScores;
 use App\Services\OfflinePayments;
+use App\Services\Stripe\StripeException;
+use App\Services\StudioRemoval;
 use App\Services\Waivers;
 use App\Support\Money;
 use App\Support\Search;
@@ -20,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 /** Member accounts: families, plans, bookings, and giving a plan by hand (paid in person or comped). */
 class MemberController extends Controller
@@ -79,7 +82,27 @@ class MemberController extends Controller
             'activity' => DomainEvent::with('attendee')->where('studio_id', $studio->id)->where('user_id', $member->id)
                 ->latest('occurred_at')->latest('id')->limit(40)->get(),
             'deliveries' => MessageDelivery::where('studio_id', $studio->id)->where('user_id', $member->id)->latest('id')->limit(15)->get(),
+            'removal' => $member->pivot->role === 'member' ? app(StudioRemoval::class)->preview($studio, $member) : null,
         ]);
+    }
+
+    /** Remove from studio (decision 51): out of this studio only; their Loft account stays. */
+    public function destroy(Request $request, Studio $studio, User $member, StudioRemoval $removal): RedirectResponse
+    {
+        try {
+            $done = $removal->remove($studio, $member, $request->user());
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (StripeException $e) {
+            return back()->with('error', 'Stripe wouldn’t cancel their membership, so nothing was changed: '.$e->getMessage());
+        }
+        $what = array_filter([
+            $done['bookings'] ? $done['bookings'].' upcoming '.($done['bookings'] === 1 ? 'class' : 'classes').' cancelled' : null,
+            ($n = count($done['renewing']) + count($done['plans'])) ? $n.' '.($n === 1 ? 'plan' : 'plans').' ended' : null,
+        ]);
+
+        return redirect()->route('studio.admin.members.index')
+            ->with('success', "{$member->name} has been removed from {$studio->name}".($what ? ': '.implode(', ', $what) : '').'.');
     }
 
     /** Give a member a plan: paid in person (cash, check, card terminal…) or comped. */

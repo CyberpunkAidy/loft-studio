@@ -266,9 +266,9 @@ class SeriesSignups
     /**
      * Take someone out of a series (staff, or their payment refunded or voided): their classes still
      * to come are cancelled without an email each, unused make-up credits from it end, and one email
-     * says so. Returns how many classes were cancelled.
+     * says so ($notify false: none, when the caller sends its own). Returns how many classes were cancelled.
      */
-    public function withdraw(SeriesEnrollment $enrollment, string $reason = 'staff'): int
+    public function withdraw(SeriesEnrollment $enrollment, string $reason = 'staff', bool $notify = true): int
     {
         if (! in_array($enrollment->status, ['pending', 'active'], true)) {
             return 0;
@@ -295,7 +295,7 @@ class SeriesSignups
             return $cancelled;
         });
         $cancelled->pluck('classSession')->unique('id')->each(fn (ClassSession $s) => $this->bookings->promoteWaitlist($s));
-        if ($wasActive && $enrollment->user) {
+        if ($notify && $wasActive && $enrollment->user) {
             $series = $enrollment->series;
             $this->messages->email($enrollment->user, new StudioMessage($series->studio, 'You’ve been taken out of a series',
                 ["{$enrollment->attendee->first_name} is no longer signed up for {$series->name}, so their classes still to come were cancelled."],

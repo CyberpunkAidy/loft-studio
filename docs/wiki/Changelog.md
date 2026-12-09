@@ -2,6 +2,13 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## In review
+
+- **Remove from studio** ([decision 51](Decisions), [Accounts and Data](Accounts-and-Data#removing-a-member-from-a-studio))
+  - **Admin → Members → (the member) → Remove from studio.** The card lists what will change before the admin confirms.
+  - **That studio only:** renewing memberships are cancelled in Stripe first (nothing changes if Stripe fails), upcoming classes and waitlist places are cancelled and the waitlist moves up, series withdrawn, plans ended with no refund, family members archived, check-in tags revoked. One email tells the member their membership has ended.
+  - **Kept:** their Loft account and other studios, sales, payments, signed waivers and class history. They can join again.
+
 ## 2026-11-20
 
 - **Ad landing page** ([Home Page](Home-Page#the-ad-landing-page-owners), [#50](https://github.com/CyberpunkAidy/loft-studio/pull/50))

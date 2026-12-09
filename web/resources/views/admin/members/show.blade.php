@@ -263,6 +263,33 @@
                 </form>
             @endif
         </div>
+        @if ($removal)
+            @php
+                $ending = array_values(array_unique([...$removal['renewing'], ...$removal['plans']]));
+                $changes = array_filter([
+                    $removal['bookings'] ? $removal['bookings'].' upcoming '.($removal['bookings'] === 1 ? 'class is' : 'classes are').' cancelled, and the waitlist moves up' : null,
+                    $ending ? (count($ending) === 1 ? 'Plan ends' : 'Plans end').' now, with no refund: '.implode(', ', $ending).($removal['renewing'] ? ' (Stripe stops renewing it)' : '') : null,
+                    $removal['series'] ? 'Withdrawn from '.implode(', ', $removal['series']) : null,
+                    $removal['tags'] ? ($removal['tags'] === 1 ? 'Their check-in tag stops working' : 'Their '.$removal['tags'].' check-in tags stop working') : null,
+                ]);
+            @endphp
+            <div class="card" id="remove">
+                <h3>Remove from studio</h3>
+                <p class="muted small">Takes {{ $member->first_name }} out of {{ $studio->name }} only. Their Loft account stays, and they can join again later.</p>
+                @if ($changes)
+                    <ul class="small" style="margin:0 0 .75rem; padding-left:1.1rem">
+                        @foreach ($changes as $change)<li>{{ $change }}</li>@endforeach
+                    </ul>
+                    <p class="muted small">They get one email saying their membership has ended.</p>
+                @endif
+                <p class="muted small">Past sales, payments, signed waivers and class history stay in your records.</p>
+                <form method="post" action="{{ route('studio.admin.members.destroy', ['member' => $member]) }}" data-confirm="Remove {{ $member->name }} from {{ $studio->name }}?{{ $changes ? ' Their upcoming classes are cancelled and their plans end now, with no refund.' : '' }}">
+                    @csrf
+                    @method('DELETE')
+                    <button class="btn btn-small btn-danger">Remove from studio</button>
+                </form>
+            </div>
+        @endif
     </aside>
 </div>
 @endsection

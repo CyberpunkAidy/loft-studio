@@ -21,6 +21,7 @@ class DomainEvent extends Model
     /** Every type, and how the member timeline describes it. */
     public const TYPES = [
         'member.joined' => 'Joined',
+        'member.removed' => 'Removed from the studio',
         'booking.booked' => 'Booked',
         'booking.waitlisted' => 'Joined the waitlist',
         'booking.promoted' => 'Moved in from the waitlist',
@@ -86,7 +87,7 @@ class DomainEvent extends Model
         $label = self::TYPES[$this->type] ?? $this->type;
 
         return match ($this->type) {
-            'booking.cancelled' => match ($p['by'] ?? null) {
+            'booking.cancelled' => ! empty($p['removed']) ? 'Cancelled (removed from the studio)' : match ($p['by'] ?? null) {
                 'studio' => 'Class cancelled by the studio',
                 'staff' => 'Removed by staff',
                 'waitlist' => 'Dropped from the waitlist (no plan covered it)',
