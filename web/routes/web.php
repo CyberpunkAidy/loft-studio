@@ -137,6 +137,8 @@ Route::prefix('{studio}')
             Route::get('/book/{session}', [Studio\BookingController::class, 'create'])->name('book');
             Route::post('/book/{session}', [Studio\BookingController::class, 'store'])->name('book.store');
             Route::post('/bookings/{booking}/cancel', [Studio\BookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::post('/bookings/{booking}/weekly', [Studio\WeeklyBookingController::class, 'store'])->middleware('throttle:20,1')->name('weekly.store');
+            Route::post('/weekly/{weeklyBooking}/stop', [Studio\WeeklyBookingController::class, 'stop'])->name('weekly.stop');
             Route::get('/bookings/{booking}/join', [Studio\BookingController::class, 'join'])->name('bookings.join');
 
             Route::post('/checkout/{plan}', [Studio\CheckoutController::class, 'start'])->middleware('demo.off:payments')->name('checkout');
@@ -206,6 +208,7 @@ Route::prefix('{studio}')
                 Route::delete('members/{member}', [Admin\MemberController::class, 'destroy'])->name('members.destroy');
                 Route::post('members/{member}/requests', [Admin\PaymentRequestController::class, 'store'])->middleware('throttle:30,1')->name('members.requests.store');
                 Route::delete('payment-requests/{paymentRequest}', [Admin\PaymentRequestController::class, 'destroy'])->name('payment-requests.destroy');
+                Route::post('weekly/{weeklyBooking}/stop', [Admin\MemberController::class, 'stopWeekly'])->name('weekly.stop');
                 Route::post('members/{member}/tags', [Admin\AccessController::class, 'storeTag'])->name('members.tags.store');
                 Route::post('tags/{accessCredential}/revoke', [Admin\AccessController::class, 'revokeTag'])->name('tags.revoke');
                 Route::get('access', [Admin\AccessController::class, 'index'])->name('access.index');

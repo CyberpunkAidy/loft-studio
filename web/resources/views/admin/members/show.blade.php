@@ -243,6 +243,23 @@
                 <p class="muted small" style="margin:0">Nothing sent yet.</p>
             @endforelse
         </div>
+        @if ($weekly->isNotEmpty())
+            <div class="card">
+                <h3>Booked every week</h3>
+                <div class="list">
+                    @foreach ($weekly as $w)
+                        <div class="small">
+                            <strong>{{ $w->program->title }}</strong> · {{ $w->attendee->first_name }}
+                            <div class="muted">{{ $w->whenLabel() }} · since {{ $studio->local($w->created_at)->format('M j') }}</div>
+                            <form method="post" action="{{ route('studio.admin.weekly.stop', ['weeklyBooking' => $w]) }}" class="inline" data-confirm="Stop booking {{ $w->attendee->first_name }} into {{ $w->program->title }} every week? Classes already booked stay booked.">
+                                @csrf
+                                <button class="link link-danger small">Stop</button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
         <div class="card">
             <h3>Add a plan</h3>
             <p class="muted small">Record a payment taken in person, or give a plan at no charge.</p>

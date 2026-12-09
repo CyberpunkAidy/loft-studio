@@ -17,7 +17,7 @@
 | Path | What's there |
 |---|---|
 | `app/Models` | Eloquent models: `Studio`, `StudioUser`, `User`, `Season`, `Category`, `Room`, `Apparatus`, `Program`, `ClassSession`, `Attendee`, `Plan`, `Entitlement`, `Booking`, `Waiver`, `WaiverVersion`, `WaiverSignature`, `WaiverOverride`, `Payment`, `StripeEvent`, `DomainEvent`, `MessageDelivery`, `MemberSnapshot`, `Automation`, `Order`, `OrderItem`, `Product`, `ProductVariant` |
-| `app/Services` | The business rules: `Bookings`, `BookingOptions`, `Entitlements`, `SessionGenerator`, `Rooms`, `Waivers`, `WaiverDownload`, `AccountDeletion`, `StudioRemoval`, `PaymentRequests`, `OfflinePayments`, `PlanCheckout`, `Memberships`, `DomainEvents`, `Messages`, `Consent`, `MemberSnapshots`, `ChurnScores`, `Automations`, `AutomationTriggers`, `Orders`, `PointOfSale`, `CardReaders`, `ReaderPayments`, `Shop`, `CheckIns`, `CheckInCodes`, and `Stripe/StripeClient` and `Stripe/StripeWebhooks` |
+| `app/Services` | The business rules: `Bookings`, `BookingOptions`, `Entitlements`, `SessionGenerator`, `Rooms`, `Waivers`, `WaiverDownload`, `AccountDeletion`, `StudioRemoval`, `PaymentRequests`, `WeeklyBookings`, `OfflinePayments`, `PlanCheckout`, `Memberships`, `DomainEvents`, `Messages`, `Consent`, `MemberSnapshots`, `ChurnScores`, `Automations`, `AutomationTriggers`, `Orders`, `PointOfSale`, `CardReaders`, `ReaderPayments`, `Shop`, `CheckIns`, `CheckInCodes`, and `Stripe/StripeClient` and `Stripe/StripeWebhooks` |
 | `app/Http/Controllers` | `Admin/*` (staff), `Studio/*` (members and the public), `Auth/*`, `Api/V1/*` (the mobile app's API, `routes/api.php`), `PlatformController`, `StripeWebhookController` |
 | `app/Http/Resources/Api` | The API's JSON shapes; `app/Http/ApiErrors.php` renders every API error with a stable code ([API](API)) |
 | `app/Events`, `app/Listeners` | In-process events and the `StudioEmails` listener that sends member emails |
@@ -84,6 +84,7 @@ Elsewhere in the repository:
 | `card_readers` | The studio's Stripe Terminal readers (Stripe's reader ID, a name, model and serial number); the Terminal Location is `studios.stripe_terminal_location_id`. A sale charged on one records it in `orders.card_reader_id` |
 | `payments` | Payments staff recorded by hand, and comps, each linked to its order ([Payments](Payments)) |
 | `payment_requests` | Plans staff sent a member to pay online: the plan, who sent it, an optional message, open, paid or cancelled, and when the link stops working ([Payments](Payments#sending-a-plan-to-pay)) |
+| `weekly_bookings` | Book every week: the person, the weekly class, the apparatus and online choice to keep, and when and why it stopped (member, staff, removed) ([decision 54](Decisions)) |
 | `stripe_events` | Every Stripe webhook received, for deduplication and retries |
 | `domain_events` | The outbox and history: every booking, check-in, plan, payment failure, waiver signature and consent change, with IDs and facts only ([below](#events-and-email)) |
 | `message_deliveries` | Every studio email: its kind, transactional or marketing, status (queued, sent, failed, suppressed), the automation that sent it (if any), and a unique dedupe key |
@@ -111,6 +112,7 @@ All datetimes are stored in UTC and shown in the studio's time zone. Money is st
 - **`AccountDeletion`:** deletes a user everywhere, and hands over or closes studios they solely own.
 - **`StudioRemoval`:** takes a member out of one studio when its admin removes them, keeping their account and the studio's records ([decision 51](Decisions)).
 - **`PaymentRequests`:** a plan staff send a member to pay online, through a signed link to Stripe Checkout ([decision 52](Decisions)).
+- **`WeeklyBookings`:** book every week: books the weeks ahead while a membership covers them, hourly top-ups, stopping ([decision 54](Decisions)).
 - **`OfflinePayments`:** records and voids payments taken in person.
 - **`Orders`:** the ledger. Records an order for each paid one-time checkout, each paid membership invoice, each payment taken in person and each point-of-sale sale; voids in-person sales (cancelling their plans and restocking their products), and records refunds, taking back what a full one paid for.
 - **`Refunds`:** refunds a sale paid through Stripe from Loft, and can end the renewing membership it paid for ([Payments](Payments#refunds)).
@@ -137,7 +139,7 @@ Services dispatch Laravel events. The `StudioEmails` listener turns them into qu
 
 | Event | Email |
 |---|---|
-| `BookingCreated` | "You're booked!" or "You're on the waitlist" |
+| `BookingCreated` | "You're booked!" or "You're on the waitlist" (not for each week booked every week: those send one "*Name* is booked every week" when it starts) |
 | `BookingCancelled` | "Booking cancelled" |
 | `WaitlistPromoted` | "A spot opened up — you're in!" |
 | `SessionBookingCancelled` | "Class cancelled" |
@@ -148,7 +150,7 @@ Services dispatch Laravel events. The `StudioEmails` listener turns them into qu
 
 Every email goes through `App\Services\Messages`, which logs it in `message_deliveries` under a dedupe key (such as `reminder:booking:42`), so it goes out once however often the code that sends it runs. The delivery is marked `sent` when the mailer sends it (with Resend's message ID) and `failed` if the queue gives up.
 
-The hourly `loft:housekeeping` command sends class reminders and credit-expiry warnings, expires plans past their end date, takes each studio's nightly member snapshots and scores them for churn risk, sends birthday and win-back automations, settles online shop checkouts whose webhook never came and card reader sales left open (by asking Stripe), and relays any domain events still waiting.
+The hourly `loft:housekeeping` command sends class reminders and credit-expiry warnings, expires plans past their end date, books the weeks ahead for everyone booked every week, takes each studio's nightly member snapshots and scores them for churn risk, sends birthday and win-back automations, settles online shop checkouts whose webhook never came and card reader sales left open (by asking Stripe), and relays any domain events still waiting.
 
 ### The outbox (`domain_events`)
 
@@ -163,9 +165,10 @@ The Laravel events above are in-process: they trigger emails, and nothing rememb
 | `session.cancelled` | The studio cancels a class |
 | `entitlement.granted` | A plan is bought or given: `source` stripe, cash, check, card, transfer, app, other, comp or staff |
 | `entitlement.cancel_scheduled`, `entitlement.cancel_unscheduled` | A member sets their membership to end, or changes their mind |
-| `entitlement.ended` | A plan ends: `reason` cancelled, expired or voided |
+| `entitlement.ended` | A plan ends: `reason` cancelled, expired, voided, or continued (carried on as a Loft membership; `imported` says whether it came from an import or was recorded by hand) |
 | `payment.failed`, `checkout.failed` | A renewal fails (once per lapse), or a delayed checkout payment fails |
 | `payment_request.sent`, `payment_request.cancelled` | Staff send a member a plan to pay (`plan_id`, `by`), or the link is cancelled (`reason`: staff, or replaced by sending it again) |
+| `weekly.started`, `weekly.stopped` | Book every week turned on (`program_id`), or stopped (`reason`: member, staff or removed, and `by`) |
 | `waiver.signed` | A waiver is signed (the waiver, version and relationship) |
 | `series.enrolled`, `series.withdrawn` | Someone signed up for a series (`series_id`, `classes`, `price_cents`, `source`), or was taken out (`reason`: staff, refunded or voided) |
 | `order.paid`, `order.voided` | A sale is recorded in the ledger (number, channel, method, total, items), or voided |

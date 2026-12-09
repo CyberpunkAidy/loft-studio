@@ -13,6 +13,7 @@ use App\Services\OnlineClasses;
 use App\Services\Stripe\StripeException;
 use App\Services\Texts;
 use App\Services\Waivers;
+use App\Services\WeeklyBookings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,8 +38,22 @@ class AccountController extends Controller
             ->values()
             ->each(fn (Booking $b) => $b->classSession->setRelation('studio', $studio));
 
+        // Book every week (decision 54): what's on, and which classes could be.
+        $weekly = $studio->weeklyBookings()->active()->with('program', 'attendee')->where('user_id', $request->user()->id)
+            ->whereHas('attendee', fn ($q) => $q->where('status', 'active'))->get();
+        $on = $weekly->map(fn ($w) => $w->attendee_id.':'.$w->program_id)->flip();
+        $weeklyBookings = app(WeeklyBookings::class);
+        $covered = [];
+        $canWeekly = $list->mapWithKeys(fn (Booking $b) => [$b->id => ! $on->has($b->attendee_id.':'.$b->classSession->program_id)
+            && in_array($b->status, Booking::ACTIVE_STATUSES, true) && ! $b->series_enrollment_id
+            && WeeklyBookings::isWeekly($b->classSession->program)
+            && ($covered[$b->classSession->program_id] ??= (bool) $weeklyBookings->membership($studio, $request->user()->id, $b->classSession->program))]);
+
         return view('studio.account.upcoming', [
             'bookings' => $list,
+            'weekly' => $weekly,
+            'weeklyOn' => $on,
+            'canWeekly' => $canWeekly,
             'late' => $list->mapWithKeys(fn (Booking $b) => [$b->id => $b->status === 'booked' && $bookings->isLate($b->classSession)]),
             'joinable' => $list->mapWithKeys(fn (Booking $b) => [$b->id => $online->joinable($b)]),
         ]);

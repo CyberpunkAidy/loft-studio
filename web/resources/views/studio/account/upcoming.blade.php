@@ -5,6 +5,24 @@
 @section('content')
 @include('studio.account._tabs')
 
+@if ($weekly->isNotEmpty())
+    <h2>Every week</h2>
+    <div class="list" style="margin-bottom:1.5rem">
+        @foreach ($weekly as $w)
+            <div class="card item">
+                <div>
+                    <strong>{{ $w->program->title }}</strong>
+                    <div class="muted small">{{ $w->whenLabel() }} · {{ $w->attendee->name }} · booked a few weeks ahead while your membership covers it</div>
+                </div>
+                <form method="post" action="{{ route('studio.weekly.stop', ['weeklyBooking' => $w]) }}" class="inline" data-confirm="Stop booking {{ $w->attendee->first_name }} into {{ $w->program->title }} every week? Classes already booked stay booked.">
+                    @csrf
+                    <button class="link">Stop</button>
+                </form>
+            </div>
+        @endforeach
+    </div>
+@endif
+
 @if ($bookings->isEmpty())
     <div class="card empty">
         <p>No upcoming classes.</p>
@@ -28,7 +46,7 @@
             @endphp
             <div class="card item">
                 <div>
-                    <strong>{{ $b->classSession->program->title }}</strong>@if ($series) <span class="badge badge-info">Series</span>@endif
+                    <strong>{{ $b->classSession->program->title }}</strong>@if ($series) <span class="badge badge-info">Series</span>@elseif ($weeklyOn->has($b->attendee_id.':'.$b->classSession->program_id)) <span class="badge badge-info">Every week</span>@endif
                     <div class="muted small">{{ $start->format('D, M j') }} · {{ $start->format('g:i') }} – {{ $end->format('g:i A') }} · {{ $b->attendee->name }}@if ($b->apparatusLabel()) · {{ $b->status === 'waitlisted' ? 'waiting for '.$b->apparatusLabel() : $b->apparatusLabel() }}@endif @if ($b->attendsOnline()) · <strong>Online</strong>@elseif ($b->classSession->room) · {{ $b->classSession->room->name }}@endif</div>
                     @if ($b->attendsOnline() && ! $joinable[$b->id] && $b->status !== 'waitlisted' && ! $b->classSession->isCancelled())
                         <div class="small muted">The link to join appears here at {{ $studio->local($b->classSession->joinOpensAt())->format('g:i A') }}.</div>
@@ -45,6 +63,12 @@
                         <span class="badge">Checked in</span>
                     @else
                         <span class="badge badge-mine">Booked</span>
+                    @endif
+                    @if ($canWeekly[$b->id])
+                        <form method="post" action="{{ route('studio.weekly.store', ['booking' => $b]) }}" class="inline">
+                            @csrf
+                            <button class="link" title="Book {{ $b->attendee->first_name }} into this class every week">Every week</button>
+                        </form>
                     @endif
                     @if ($b->canCancel())
                         <form method="post" action="{{ route('studio.bookings.cancel', ['booking' => $b]) }}" data-confirm="{{ $confirm }}" class="inline">
