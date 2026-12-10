@@ -31,7 +31,7 @@
                     : collect([
                         $e->current_period_end && ! $e->expires_at ? 'Renews '.$studio->local($e->current_period_end)->format('M j, Y') : null,
                         $e->expires_at ? 'Ends '.$studio->local($e->expires_at)->format('M j, Y') : null,
-                        $e->weekly_limit ? "Up to {$e->weekly_limit} classes a week" : 'Unlimited classes',
+                        \App\Models\Plan::weeklyLabel($e->weekly_limit),
                     ])->filter()->join(' · ');
                 $badge = ['active' => 'badge-mine', 'past_due' => 'badge-full'][$e->status] ?? 'badge-muted';
             @endphp

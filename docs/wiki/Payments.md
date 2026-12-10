@@ -47,6 +47,7 @@ At the front desk (cash, a check, a card terminal, a bank transfer, a payment ap
 | Valid until | Optional; overrides the defaults below |
 
 - **How long it lasts:** a membership paid in person runs **one month** from the received date (to the end of that day, studio time). Packs follow their validity. Seasonal tuition ends with its season. Comps don't end, as before.
+- **Paying online afterwards:** while a monthly membership paid in person runs, the member's Plans page says "Keep it going" for that plan. Choosing it starts the online subscription with its first charge when the paid month ends, so nobody pays twice for the same month ([decision 53](Decisions), as for [imported memberships](Data-Import#carrying-memberships-on-in-loft)).
 - **Receipt:** for paid methods the member gets the purchase email, with **Paid** (amount and method) and **Date** rows.
 - **Record:** each one is saved in `payments` with the amount, currency, method, date, note and who recorded it (`App\Services\OfflinePayments`).
 - **Void:** for mistakes. The record stays, marked void, with who voided it and when, and the plan it granted is cancelled. Comps are recorded too, so they can be voided as well.

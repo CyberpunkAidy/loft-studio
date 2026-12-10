@@ -11,11 +11,13 @@ use App\Models\Payment;
 use App\Models\Studio;
 use App\Models\StudioUser;
 use App\Models\User;
+use App\Models\WeeklyBooking;
 use App\Services\ChurnScores;
 use App\Services\OfflinePayments;
 use App\Services\Stripe\StripeException;
 use App\Services\StudioRemoval;
 use App\Services\Waivers;
+use App\Services\WeeklyBookings;
 use App\Support\Money;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
@@ -83,9 +85,18 @@ class MemberController extends Controller
                 ->latest('occurred_at')->latest('id')->limit(40)->get(),
             'deliveries' => MessageDelivery::where('studio_id', $studio->id)->where('user_id', $member->id)->latest('id')->limit(15)->get(),
             'removal' => $member->pivot->role === 'member' ? app(StudioRemoval::class)->preview($studio, $member) : null,
+            'weekly' => $studio->weeklyBookings()->active()->with('program', 'attendee')->where('user_id', $member->id)->get(),
             'paymentRequests' => $studio->paymentRequests()->with('plan')->where('user_id', $member->id)->latest('id')->limit(5)->get(),
             'payablePlans' => $studio->plans()->where('active', true)->whereNotNull('stripe_price_id')->orderBy('sort')->orderBy('id')->get(),
         ]);
+    }
+
+    /** Stop booking someone every week (decision 54). Classes already booked stay booked. */
+    public function stopWeekly(Request $request, Studio $studio, WeeklyBooking $weeklyBooking, WeeklyBookings $weekly): RedirectResponse
+    {
+        $weekly->stop($weeklyBooking, 'staff', $request->user());
+
+        return back()->with('success', "Stopped booking {$weeklyBooking->attendee->first_name} into {$weeklyBooking->program->title} every week. Classes already booked stay booked.");
     }
 
     /** Remove from studio (decision 51): out of this studio only; their Loft account stays. */

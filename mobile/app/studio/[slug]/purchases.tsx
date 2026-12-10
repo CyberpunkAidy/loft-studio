@@ -33,7 +33,7 @@ export default function Purchases() {
             </View>
             <Muted>
               {[
-                e.credits_remaining !== null ? `${e.credits_remaining} of ${e.credits_total} classes left` : e.weekly_limit ? `Up to ${e.weekly_limit} classes a week` : 'Unlimited classes',
+                e.credits_remaining !== null ? `${e.credits_remaining} of ${e.credits_total} classes left` : e.weekly_limit === 1 ? '1 class a week' : e.weekly_limit ? `Up to ${e.weekly_limit} classes a week` : 'Unlimited classes',
                 e.expires_at ? `until ${dayOf(e.expires_at, tz)}` : e.current_period_end ? `renews ${dayOf(e.current_period_end, tz)}` : null,
               ].filter(Boolean).join(' · ')}
             </Muted>

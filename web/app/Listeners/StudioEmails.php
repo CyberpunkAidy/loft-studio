@@ -47,6 +47,9 @@ class StudioEmails
         if ($b->source === 'series') {
             return; // a series sign-up sends one email for all its classes (SeriesSignups)
         }
+        if ($b->source === 'weekly' && ! $event->waitlisted) {
+            return; // booked every week: one email when it starts (WeeklyBookings), not one a week
+        }
         $studio = $b->studio;
         if ($event->waitlisted) {
             $this->send($b->user, new StudioMessage($studio, "You're on the waitlist",

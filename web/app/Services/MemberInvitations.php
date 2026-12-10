@@ -9,6 +9,7 @@ use App\Models\Studio;
 use App\Models\StudioUser;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 
@@ -205,11 +206,25 @@ class MemberInvitations
         );
     }
 
-    /** The imported membership a purchase of $plan would continue, if it runs long enough to start billing when it ends. */
+    /**
+     * The membership a purchase of $plan would continue: one already paid up to a date with no card
+     * behind it, so the card is first charged when it ends. Imported ones (decision 37), and ones
+     * staff recorded or gave by hand, such as a month paid in cash or at the point of sale (decision 53).
+     */
     public function continuation(Studio $studio, int $userId, int $planId): ?Entitlement
     {
-        return Entitlement::where('studio_id', $studio->id)->where('user_id', $userId)->where('plan_id', $planId)
-            ->whereNotNull('import_id')->whereNull('stripe_subscription_id')->where('kind', 'subscription')->where('status', 'active')
+        return self::continuable(Entitlement::where('studio_id', $studio->id)->where('user_id', $userId)->where('plan_id', $planId))
             ->where('expires_at', '>', now())->orderByDesc('expires_at')->first();
+    }
+
+    /**
+     * Memberships that can be carried on: active, monthly, ending on a date, with no Stripe subscription.
+     *
+     * @param  Builder<Entitlement>|HasMany<Entitlement, Studio>  $query
+     */
+    public static function continuable($query)
+    {
+        return $query->whereNull('stripe_subscription_id')->whereNull('series_enrollment_id')
+            ->where('kind', 'subscription')->where('status', 'active')->whereNotNull('expires_at');
     }
 }

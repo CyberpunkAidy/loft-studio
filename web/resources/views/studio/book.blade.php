@@ -110,6 +110,12 @@
             @elseif ($slots->count() === 1)
                 <p class="small muted" style="margin:0">On {{ $slots->first()->apparatus->name }}.</p>
             @endif
+            @if ($weeklyOffer)
+                <label class="check">
+                    <input type="checkbox" name="every_week" value="1" @checked(old('every_week', $everyWeek))>
+                    <span><strong>Book every week</strong><span class="muted small" style="display:block">Also book {{ $weeklyOffer }} for the next few weeks, and keep booking while your membership covers it. Cancel any week, or stop, from your account.</span></span>
+                </label>
+            @endif
             <div class="actions">
                 <button class="btn" @disabled($bookable->isEmpty())>{{ $session->isFull() && ! $session->isHybrid() ? 'Join waitlist' : 'Book' }}</button>
                 <a class="link small" href="{{ route('studio.attendees.create', ['return' => $here]) }}">+ Add someone else</a>

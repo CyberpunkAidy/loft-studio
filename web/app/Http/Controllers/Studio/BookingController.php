@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Studio;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\ClassSession;
+use App\Models\Program;
 use App\Models\Studio;
 use App\Services\BookingOptions;
 use App\Services\Bookings;
 use App\Services\OnlineClasses;
+use App\Services\WeeklyBookings;
 use App\Support\BookingException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ use Illuminate\View\View;
  */
 class BookingController extends Controller
 {
-    public function create(Request $request, Studio $studio, ClassSession $session, BookingOptions $options): View
+    public function create(Request $request, Studio $studio, ClassSession $session, BookingOptions $options, WeeklyBookings $weekly): View
     {
         abort_if($session->isCancelled() || ! $session->program->is_published, 404);
         $found = $options->for($studio, $session, $request->user());
@@ -37,13 +39,19 @@ class BookingController extends Controller
         $chosen = $slots->has($request->integer('apparatus')) ? $request->integer('apparatus') : null;
         $picked = $request->integer('attendee'); // back from the questions or a waiver: still chosen
         $online = $session->isHybrid() && ($request->boolean('online') || ($session->isFull() && $session->waitlistIsFull()));
+        // Book every week (decision 54): weekly classes, for accounts with a membership that covers them.
+        $weeklyOffer = WeeklyBookings::isWeekly($session->program) && ! app(Bookings::class)->seriesOnly($session)
+            && $weekly->membership($studio, $request->user()->id, $session->program)
+            ? 'this class every '.(Program::WEEKDAYS[$session->program->weekday] ?? 'week') : null;
 
-        return view('studio.book', compact('session', 'attendees', 'states', 'closed', 'slots', 'chosen', 'online', 'picked'));
+        $everyWeek = $weeklyOffer && $request->boolean('every_week'); // back from the questions or a waiver: still ticked
+
+        return view('studio.book', compact('session', 'attendees', 'states', 'closed', 'slots', 'chosen', 'online', 'picked', 'weeklyOffer', 'everyWeek'));
     }
 
-    public function store(Request $request, Studio $studio, ClassSession $session, Bookings $bookings): View|RedirectResponse
+    public function store(Request $request, Studio $studio, ClassSession $session, Bookings $bookings, WeeklyBookings $weekly): View|RedirectResponse
     {
-        $data = $request->validate(['attendee_id' => ['required', 'integer'], 'apparatus_id' => ['nullable', 'integer'], 'online' => ['nullable', 'boolean']]);
+        $data = $request->validate(['attendee_id' => ['required', 'integer'], 'apparatus_id' => ['nullable', 'integer'], 'online' => ['nullable', 'boolean'], 'every_week' => ['nullable', 'boolean']]);
         $attendee = $studio->attendees()->where('user_id', $request->user()->id)->findOrFail($data['attendee_id']);
         $online = $session->isHybrid() && $request->boolean('online');
         $apparatusId = ! $online && ($data['apparatus_id'] ?? null) ? (int) $data['apparatus_id'] : null;
@@ -51,7 +59,7 @@ class BookingController extends Controller
         try {
             $booking = $bookings->book($session, $attendee, $request->user()->id, apparatusId: $apparatusId, online: $online);
         } catch (BookingException $e) {
-            $back = route('studio.book', array_filter(['session' => $session, 'attendee' => $attendee->id, 'apparatus' => $apparatusId, 'online' => $online ? 1 : null]), false);
+            $back = route('studio.book', array_filter(['session' => $session, 'attendee' => $attendee->id, 'apparatus' => $apparatusId, 'online' => $online ? 1 : null, 'every_week' => $request->boolean('every_week') ? 1 : null]), false);
 
             return match ($e->reason) {
                 'questions' => redirect()->route('studio.attendees.questions', ['attendee' => $attendee, 'return' => $back]),
@@ -73,6 +81,15 @@ class BookingController extends Controller
             $booking->attendsOnline() => "{$attendee->first_name} is booked online for {$session->program->title}! The link to join appears under Upcoming ".ClassSession::JOIN_OPENS_MINUTES.' minutes before class.',
             default => "{$attendee->first_name} is booked for {$session->program->title}".($apparatus ? " ({$booking->apparatusLabel()})" : '').'!',
         };
+        if ($request->boolean('every_week')) {
+            try {
+                ['booked' => $more] = $weekly->start($attendee, $session->program, $request->user(), $booking);
+                $every = WeeklyBookingController::message($studio, $attendee->first_name, $session->program->title, $more);
+                $message = $booking->status === 'booked' && ! $booking->attendsOnline() ? $every : $message.' '.$every;
+            } catch (BookingException $e) {
+                return redirect()->route('studio.account')->with('success', $message)->with('warning', $e->getMessage());
+            }
+        }
 
         return redirect()->route('studio.account')->with('success', $message);
     }

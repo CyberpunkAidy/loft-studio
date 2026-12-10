@@ -2,6 +2,16 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## 2026-12-10
+
+- **Book every week** ([decision 54](Decisions), [Features](Features#members-studio), [#52](https://github.com/CyberpunkAidy/loft-studio/pull/52))
+  - **For members with a monthly membership:** tick **Book every week** when booking a weekly class, or press **Every week** on a class under Upcoming. Loft books the next four weeks and keeps topping up hourly while the membership covers it.
+  - **Only while it's paid for:** never from a pack's credits, not beyond the weekly limit, and not past the date a month paid in person runs to (it picks up again once the next month is recorded). A week the member cancelled stays cancelled.
+  - **One email** when it starts, not one a week. Members stop it from Upcoming; admins see and stop it on the member's page; removing the member stops it.
+- **Months paid in person carry on online** ([decision 53](Decisions), [Payments](Payments#3-payments-taken-in-person), [#52](https://github.com/CyberpunkAidy/loft-studio/pull/52))
+  - A monthly membership recorded with **Add a plan** or at the point of sale shows "Keep it going" on the Plans page, and choosing it online first charges the card when the paid month ends, as imported memberships already did.
+- **"1 class a week"** instead of "Up to 1 classes a week", on the web and in the app ([#52](https://github.com/CyberpunkAidy/loft-studio/pull/52)).
+
 ## 2026-12-09
 
 - **Send a plan to pay** ([decision 52](Decisions), [Payments](Payments#sending-a-plan-to-pay), [#51](https://github.com/CyberpunkAidy/loft-studio/pull/51))

@@ -388,6 +388,11 @@ class Studio extends Model
         return $this->hasMany(PaymentRequest::class);
     }
 
+    public function weeklyBookings(): HasMany
+    {
+        return $this->hasMany(WeeklyBooking::class);
+    }
+
     /** Payments staff recorded by hand (see OfflinePayments). */
     public function payments(): HasMany
     {

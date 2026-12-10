@@ -102,10 +102,20 @@ class Plan extends Model
         return Money::format($this->price_cents, $this->currency).($this->isRecurring() ? '/mo' : '');
     }
 
+    /** "1 class a week", "Up to 2 classes a week", or "Unlimited classes". */
+    public static function weeklyLabel(?int $limit): string
+    {
+        return match (true) {
+            ! $limit => 'Unlimited classes',
+            $limit === 1 => '1 class a week',
+            default => "Up to {$limit} classes a week",
+        };
+    }
+
     public function detailLabel(): string
     {
         return match ($this->kind) {
-            'subscription' => $this->weekly_limit ? "Up to {$this->weekly_limit} classes a week" : 'Unlimited classes',
+            'subscription' => self::weeklyLabel($this->weekly_limit),
             'season' => trim(($this->season?->name ? 'Billed monthly through '.$this->season->ends_on->format('M j, Y') : 'Billed monthly')
                 .($this->weekly_limit ? " · up to {$this->weekly_limit}/week" : '')
                 .($this->registration_fee_cents ? ' · '.Money::format($this->registration_fee_cents, $this->currency).' registration fee' : '')),

@@ -12,7 +12,7 @@
     <div class="plan-detail">{{ $plan->detailLabel().($plan->includes_videos ? ' · Includes videos' : '') }}</div>
     @if ($plan->description)<p class="small" style="margin:0">{{ $plan->description }}</p>@endif
     @if ($continues)
-        <p class="plan-continues small">Yours until {{ $studio->local($continues->expires_at)->format('M j') }}, from before {{ $studio->name }} moved to Loft. Choose it to keep it going{{ $continues->expires_at->gt(now()->addHours(49)) ? ': your card is first charged on '.$studio->local($continues->expires_at)->format('M j').'.' : '.' }}</p>
+        <p class="plan-continues small">Yours until {{ $studio->local($continues->expires_at)->format('M j') }}{{ $continues->import_id ? ', from before '.$studio->name.' moved to Loft' : '' }}. Choose it to keep it going{{ $continues->expires_at->gt(now()->addHours(49)) ? ': your card is first charged on '.$studio->local($continues->expires_at)->format('M j').'.' : '.' }}</p>
     @endif
     @if (! $available)
         <span class="btn btn-secondary" aria-disabled="true">{{ $seasonOver ? 'Season ended' : 'Coming soon' }}</span>

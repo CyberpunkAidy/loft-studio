@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Bookings;
 use App\Services\DomainEvents;
 use App\Services\Entitlements;
+use App\Services\MemberInvitations;
 use App\Services\Orders;
 use App\Services\PaymentRequests;
 use App\Services\SeriesSignups;
@@ -407,14 +408,13 @@ class StripeWebhooks
     private function endContinued(Studio $studio, array $meta, Entitlement $new): void
     {
         $id = (int) ($meta['continues_entitlement_id'] ?? 0);
-        $old = $id ? $studio->entitlements()->whereKey($id)->where('user_id', $new->user_id)->whereNotNull('import_id')
-            ->whereNull('stripe_subscription_id')->where('status', 'active')->with('plan')->first() : null;
+        $old = $id ? MemberInvitations::continuable($studio->entitlements()->whereKey($id)->where('user_id', $new->user_id))->with('plan')->first() : null;
         if (! $old) {
             return;
         }
         DB::transaction(function () use ($old) {
             $old->update(['status' => 'expired']);
-            $this->events->forEntitlement('entitlement.ended', $old, ['reason' => 'continued']);
+            $this->events->forEntitlement('entitlement.ended', $old, ['reason' => 'continued', 'imported' => $old->import_id !== null]);
         });
     }
 

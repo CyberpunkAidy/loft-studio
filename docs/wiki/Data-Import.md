@@ -65,6 +65,7 @@ Members on recurring memberships had saved cards in the old system, and those ca
   - The imported membership then ends ("carried on as a Loft membership").
   - Stripe's $0 opening invoice isn't recorded as a sale.
 - **Reminder:** a week before an imported membership ends, members who have been invited get one "Keep your *plan* going" email, unless they've already started it in Loft. Nobody is reminded before they've been invited, or when the studio can't take payments online.
+- **Months paid at the desk work the same way** ([decision 53](Decisions)): a monthly membership recorded with **Add a plan** or at the point of sale also shows "Keep it going", and choosing it online first charges the card when the paid month ends. It ends as "carried on, now paid online". There's no reminder email for these. For a family who already paid this month elsewhere, record it with **Add a plan** and set **Valid until** to the day it's paid through.
 
 ## Invitations
 

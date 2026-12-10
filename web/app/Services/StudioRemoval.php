@@ -14,6 +14,7 @@ use App\Models\SeriesEnrollment;
 use App\Models\Studio;
 use App\Models\StudioUser;
 use App\Models\User;
+use App\Models\WeeklyBooking;
 use App\Services\Stripe\StripeClient;
 use App\Services\Stripe\StripeException;
 use Illuminate\Database\Eloquent\Builder;
@@ -111,6 +112,7 @@ class StudioRemoval
             Attendee::where('studio_id', $studio->id)->where('user_id', $member->id)->where('status', 'active')->update(['status' => 'archived']);
             $this->tags($studio, $member)->update(['revoked_at' => now()]);
             $studio->paymentRequests()->where('user_id', $member->id)->where('status', 'open')->update(['status' => 'cancelled', 'cancelled_at' => now()]); // their Pay now links stop working
+            WeeklyBooking::active()->where('studio_id', $studio->id)->where('user_id', $member->id)->update(['stopped_at' => now(), 'stopped_reason' => 'removed']);
             MemberSnapshot::where('studio_id', $studio->id)->where('user_id', $member->id)->delete();
             MemberRiskScore::where('studio_id', $studio->id)->where('user_id', $member->id)->delete();
             $membership->delete();

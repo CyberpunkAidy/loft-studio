@@ -24,9 +24,10 @@
 - **Cancelling:**
   - From the account page, up to class start.
   - Inside the late-cancel window, the credit is kept by the studio, unless the studio's settings say otherwise.
+- **Book every week:** with a monthly membership that covers a weekly class, tick **Book every week** when booking (or press **Every week** on a class under Upcoming). Loft books the next four weeks and keeps booking while the membership covers it, with the same apparatus when it's free. It never uses a pack's credits, skips weeks past the weekly limit or past the date a month paid in person runs to, and doesn't rebook a week the member cancelled. One email when it starts. Stop it from Upcoming; admins see and stop it on the member's page ([decision 54](Decisions)).
 - **Series:** sign up once for a whole run of classes (an 8-week course), pay in full, and be booked into every class; late joiners pay for the classes left, and cancelling in time earns a make-up class ([Series](Series)).
 - **My account tabs:**
-  - **Upcoming** and **History:** classes booked and attended.
+  - **Upcoming** and **History:** classes booked and attended. Upcoming starts with what's booked every week, each with **Stop**.
   - **Family:** add, edit or remove attendees; emergency contacts, and the answers to the injury and photo questions.
   - **Plans & billing:** memberships and credits, their purchases (with order numbers, and shop orders to pick up), a link to Stripe's billing portal (cards, invoices, cancelling), and buying more.
   - **Check-in:** a QR code for each person on the account, to scan at the studio's kiosk; it changes every 30 seconds.

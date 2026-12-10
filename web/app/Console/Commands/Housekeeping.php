@@ -22,6 +22,7 @@ use App\Services\Shop;
 use App\Services\StudioBilling;
 use App\Services\Texts;
 use App\Services\Videos;
+use App\Services\WeeklyBookings;
 use Illuminate\Console\Attributes\AsCommand;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,8 @@ use Illuminate\Support\Facades\DB;
  * settling online shop orders whose checkout has ended and card reader sales nobody finished, following
  * videos still on their way through Mux, catching up studios' Loft subscriptions with Stripe and
  * emailing owners whose trial is ending or whose studio is about to pause (decision 36), asking
- * members to carry on memberships imported from another system before they run out, clearing
+ * members to carry on memberships imported from another system before they run out, booking the
+ * weeks ahead for people booked every week (decision 54), clearing
  * import drafts nobody finished (decision 37), and relaying any domain events still waiting. Port of
  * the plugin's Cron, plus the event backbone's chores. Settling asks Stripe, so the cron service needs
  * STRIPE_SECRET too (render.yaml); following videos needs the Mux keys (the loft-shared group).
@@ -45,7 +47,7 @@ class Housekeeping extends Command
 {
     protected $signature = 'loft:housekeeping';
 
-    public function handle(DomainEvents $events, MemberSnapshots $snapshots, ChurnScores $churn, Automations $automations, Shop $shop, SeriesSignups $series, ReaderPayments $readers, Videos $videos, StudioBilling $billing, MemberInvitations $invitations, Imports $imports, DemoStudios $demos): int
+    public function handle(DomainEvents $events, MemberSnapshots $snapshots, ChurnScores $churn, Automations $automations, Shop $shop, SeriesSignups $series, ReaderPayments $readers, Videos $videos, StudioBilling $billing, MemberInvitations $invitations, Imports $imports, DemoStudios $demos, WeeklyBookings $weekly): int
     {
         $reminders = 0;
         $snapshotted = 0;
@@ -68,13 +70,14 @@ class Housekeeping extends Command
         $subscriptions = $billing->sweep();
         $billingEmails = $billing->remind();
         $renewals = $invitations->remindRenewals();
+        $weeklyBooked = $weekly->fillAll(); // decision 54
         $pruned = $imports->prune();
         $leadsDeleted = Lead::where('created_at', '<', now()->subDays(Lead::KEEP_DAYS))->delete(); // decision 50
         $demosRemoved = $demos->cleanup();
         $demosBuilt = $demos->refill();
         $relayed = $events->relay();
 
-        $this->info("Reminders: {$reminders}. Expired: {$expired}. Credit warnings: {$warnings}. Snapshots: {$snapshotted}. Risk scores: {$scored}. Automated emails: {$automated}. Shop orders settled: {$shopOrders}. Series sign-ups settled: {$seriesSignups}. Reader sales settled: {$readerSales}. Videos finished: {$videosDone}. Subscriptions synced: {$subscriptions}. Billing emails: {$billingEmails}. Renewal reminders: {$renewals}. Import drafts cleared: {$pruned}. Link requests deleted: {$leadsDeleted}. Events relayed: {$relayed}. Demo studios removed: {$demosRemoved}. Spare demos built: {$demosBuilt}.");
+        $this->info("Reminders: {$reminders}. Expired: {$expired}. Credit warnings: {$warnings}. Snapshots: {$snapshotted}. Risk scores: {$scored}. Automated emails: {$automated}. Shop orders settled: {$shopOrders}. Series sign-ups settled: {$seriesSignups}. Reader sales settled: {$readerSales}. Videos finished: {$videosDone}. Subscriptions synced: {$subscriptions}. Billing emails: {$billingEmails}. Renewal reminders: {$renewals}. Weekly bookings made: {$weeklyBooked}. Import drafts cleared: {$pruned}. Link requests deleted: {$leadsDeleted}. Events relayed: {$relayed}. Demo studios removed: {$demosRemoved}. Spare demos built: {$demosBuilt}.");
 
         return self::SUCCESS;
     }

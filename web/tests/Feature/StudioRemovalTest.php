@@ -55,7 +55,7 @@ class StudioRemovalTest extends TestCase
             $this->classSession($seriesProgram, ['starts_at' => now()->addWeeks($week)]);
         }
         $series = Series::create(['studio_id' => $studio->id, 'program_id' => $seriesProgram->id, 'name' => 'Silks Level 1', 'price_cents' => 0,
-            'starts_on' => now()->addWeek()->toDateString(), 'ends_on' => now()->addWeeks(4)->toDateString()]);
+            'starts_on' => $studio->local(now()->addWeek())->toDateString(), 'ends_on' => $studio->local(now()->addWeeks(4))->toDateString()]); // the studio's dates
         $series->attachSessions();
         $this->assertNull(app(SeriesSignups::class)->checkout($series, $leo, $priya, 'https://loft.test/done', 'https://loft.test/back'));
         $this->assertSame(4, Booking::where('attendee_id', $leo->id)->whereHas('classSession', fn ($q) => $q->where('program_id', $seriesProgram->id))->where('status', 'booked')->count());
