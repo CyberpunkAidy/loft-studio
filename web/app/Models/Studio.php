@@ -307,6 +307,17 @@ class Studio extends Model
         return $this->hasMany(SeriesEnrollment::class);
     }
 
+    /** Shows and other events people buy tickets for (decision 55). */
+    public function studioEvents(): HasMany
+    {
+        return $this->hasMany(StudioEvent::class);
+    }
+
+    public function ticketPurchases(): HasMany
+    {
+        return $this->hasMany(TicketPurchase::class);
+    }
+
     public function sessions(): HasMany
     {
         return $this->hasMany(ClassSession::class);

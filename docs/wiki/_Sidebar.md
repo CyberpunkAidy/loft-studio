@@ -4,6 +4,7 @@
 - [Features](Features)
 - [Injury and Photo Questions](Injury-and-Photo-Questions)
 - [Series](Series)
+- [Events and Tickets](Events-and-Tickets)
 - [Text Messages](Text-Messages)
 - [Deployment](Deployment)
 - [Stripe](Stripe)

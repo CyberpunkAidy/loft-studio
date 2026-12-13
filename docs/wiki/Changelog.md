@@ -2,6 +2,13 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## 2026-12-13
+
+- **Event tickets** ([decision 55](Decisions), [Events and Tickets](Events-and-Tickets))
+  - **Admin → Events → New event:** date, venue, the kinds of ticket with prices (0 for free) and optional limits, and the venue's capacity. Publish it and **Events** appears on the studio's site.
+  - **Anyone can buy, no account needed:** choose how many, give a name and email, pay on Stripe Checkout. Tickets are held 30 minutes while they pay. One email with the tickets and a private link that shows each ticket's door code.
+  - **At the door:** check people in by code or from the door list, sell tickets (cash, card, comp), and cancel tickets. Refunding or voiding the sale cancels them too.
+
 ## 2026-12-10
 
 - **Book every week** ([decision 54](Decisions), [Features](Features#members-studio), [#52](https://github.com/CyberpunkAidy/loft-studio/pull/52))

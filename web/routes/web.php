@@ -85,6 +85,11 @@ Route::prefix('{studio}')
         Route::get('/classes/{program}', [Studio\ScheduleController::class, 'program'])->name('program');
         Route::get('/series/{series}', [Studio\SeriesController::class, 'show'])->whereNumber('series')->name('series');
         Route::get('/plans', [Studio\PlanController::class, 'index'])->name('plans');
+        // Events with tickets (decision 55): anyone can buy, signed in or not. The tickets page is the buyer's private link.
+        Route::get('/events', [Studio\EventController::class, 'index'])->name('events');
+        Route::get('/events/{studioEvent}', [Studio\EventController::class, 'show'])->whereNumber('studioEvent')->name('events.show');
+        Route::post('/events/{studioEvent}', [Studio\EventController::class, 'buy'])->whereNumber('studioEvent')->middleware('throttle:20,1')->name('events.buy');
+        Route::get('/tickets/{token}', [Studio\EventController::class, 'tickets'])->where('token', '[A-Za-z0-9_]+')->name('tickets.show');
         Route::get('/shop', [Studio\ShopController::class, 'index'])->name('shop');
         Route::post('/shop/cart', [Studio\ShopController::class, 'add'])->middleware('throttle:60,1')->name('shop.add');
         Route::get('/shop/cart', [Studio\ShopController::class, 'cart'])->name('shop.cart');
@@ -171,6 +176,12 @@ Route::prefix('{studio}')
                 Route::resource('series', Admin\SeriesController::class)->except('destroy');
                 Route::post('series/{series}/people', [Admin\SeriesController::class, 'add'])->name('series.add');
                 Route::post('series/{series}/people/{enrollment}/withdraw', [Admin\SeriesController::class, 'withdraw'])->name('series.withdraw');
+                Route::resource('events', Admin\EventController::class)->except('destroy')->parameters(['events' => 'studioEvent']); // decision 55
+                Route::post('events/{studioEvent}/sell', [Admin\EventController::class, 'sell'])->name('events.sell');
+                Route::post('events/{studioEvent}/check-in', [Admin\EventController::class, 'checkInCode'])->middleware('throttle:120,1')->name('events.check-in');
+                Route::post('events/{studioEvent}/tickets/{ticket}/check-in', [Admin\EventController::class, 'checkIn'])->name('events.tickets.check-in');
+                Route::post('events/{studioEvent}/tickets/{ticket}/undo', [Admin\EventController::class, 'undoCheckIn'])->name('events.tickets.undo');
+                Route::post('events/{studioEvent}/purchases/{purchase}/cancel', [Admin\EventController::class, 'cancel'])->name('events.purchases.cancel');
 
                 Route::get('sessions', [Admin\SessionController::class, 'index'])->name('sessions.index');
                 Route::get('sessions/{session}', [Admin\SessionController::class, 'show'])->name('sessions.show');
