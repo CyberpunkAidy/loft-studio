@@ -12,6 +12,7 @@ use App\Http\Controllers\Studio;
 use App\Http\Controllers\StudioBillingWebhookController;
 use App\Http\Controllers\TwilioWebhookController;
 use App\Models\Automation;
+use App\Services\Tutorial;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -164,6 +165,15 @@ Route::prefix('{studio}')
             Route::get('/checkin', [Admin\CheckinController::class, 'index'])->name('checkin');
             Route::post('/checkin/{booking}', [Admin\CheckinController::class, 'mark'])->name('checkin.mark');
             Route::post('/people/{attendee}/photos', [Admin\PhotoAnswerController::class, 'store'])->name('people.photos');
+
+            // The guided tour (decision 55), for every staff member; instructors get the check-in steps only.
+            Route::get('/tutorial', [Admin\TutorialController::class, 'index'])->name('tutorial');
+            Route::post('/tutorial/start', [Admin\TutorialController::class, 'start'])->name('tutorial.start');
+            Route::post('/tutorial/restart', [Admin\TutorialController::class, 'restart'])->name('tutorial.restart');
+            Route::post('/tutorial/dismiss', [Admin\TutorialController::class, 'dismiss'])->name('tutorial.dismiss');
+            Route::get('/tutorial/{step}', [Admin\TutorialController::class, 'show'])->whereIn('step', Tutorial::STEPS)->name('tutorial.step');
+            Route::post('/tutorial/{step}/next', [Admin\TutorialController::class, 'next'])->whereIn('step', Tutorial::STEPS)->name('tutorial.next');
+            Route::post('/tutorial/{step}/skip', [Admin\TutorialController::class, 'skip'])->whereIn('step', Tutorial::STEPS)->name('tutorial.skip');
 
             Route::middleware('studio.role:admin')->group(function () {
                 Route::resource('programs', Admin\ProgramController::class)->except('show');

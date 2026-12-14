@@ -132,7 +132,7 @@ class StudioSignupController extends Controller
         Lead::where('email', strtolower($user->email))->whereNull('studio_id')->update(['studio_id' => $studio->id, 'converted_at' => now()]);
 
         return redirect()->route('studio.admin.dashboard', ['studio' => $studio])
-            ->with('success', "Welcome to {$studio->name}! Work through the checklist below to start taking bookings.")
+            ->with('success', "Welcome to {$studio->name}! The guided tour below sets you up step by step, ready to take bookings.")
             ->withoutCookie(Referrals::COOKIE);
     }
 
