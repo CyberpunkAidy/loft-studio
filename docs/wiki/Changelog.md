@@ -4,7 +4,7 @@ Every change to the web app, newest first. Each links to its pull request. All w
 
 ## 2026-12-13
 
-- **Guided tour for studio staff** ([decision 55](Decisions), [Features](Features#staff-studioadmin))
+- **Guided tour for studio staff** ([decision 55](Decisions), [Features](Features#staff-studioadmin), [#53](https://github.com/CyberpunkAidy/loft-studio/pull/53))
   - **Offered once** on each staff member's first page: the dashboard for owners and admins, check-in for instructors. **Not now** puts it away, and **Guided tour** at the bottom of the menu brings it back. Not offered in demo studios.
   - **Eleven steps for admins:** the studio's details, a season, classes, connecting Stripe, plans, the waiver, bringing members over (optional), how booking works, check-in, what the roster shows at the door, and inviting staff (optional). **Instructors** get the two check-in steps.
   - **Each step** explains what to do and opens the page where it's done, with a bar at the top saying what to do there; with JavaScript, the button to press is outlined. Steps Loft can see you've done tick themselves off for everyone at the studio.
