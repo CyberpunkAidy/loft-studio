@@ -115,9 +115,10 @@ class WeeklyBookingTest extends TestCase
         $this->get("/{$studio->slug}/account")->assertDontSee("/bookings/{$first->id}/weekly");
 
         // With a 1-a-week membership, it can be turned on from the account. The week Maya already
-        // used her membership on another class is skipped rather than paid from the pack.
+        // used her membership on another class is skipped rather than paid from the pack. (Same day,
+        // earlier, so the two classes share a Monday-to-Sunday week whatever day the test runs on.)
         $membership = $this->membership($studio, $user, 1);
-        $other = $this->classSession($this->program($studio, ['title' => 'Stretch']), ['starts_at' => $s[2]->starts_at->copy()->subDay()]);
+        $other = $this->classSession($this->program($studio, ['title' => 'Stretch']), ['starts_at' => $s[2]->starts_at->copy()->subHours(2)]);
         $this->post("/{$studio->slug}/book/{$other->id}", ['attendee_id' => $maya->id])->assertSessionHas('success');
         $this->assertSame($membership->id, $this->bookedOn($other)->entitlement_id);
         $this->get("/{$studio->slug}/account")->assertSee("/bookings/{$first->id}/weekly");
