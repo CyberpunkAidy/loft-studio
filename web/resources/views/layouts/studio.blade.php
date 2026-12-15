@@ -16,6 +16,9 @@
             @if ($studio->videos()->inLibrary()->exists())
                 <a href="{{ route('studio.videos') }}" @class(['active' => request()->routeIs('studio.videos*')])>Videos</a>
             @endif
+            @if ($studio->studioEvents()->where('published', true)->upcoming()->exists())
+                <a href="{{ route('studio.events') }}" @class(['active' => request()->routeIs('studio.events*', 'studio.tickets.*')])>Events</a>
+            @endif
             @if ($studio->products()->where('active', true)->exists())
                 <a href="{{ route('studio.shop') }}" @class(['active' => request()->routeIs('studio.shop*')])>Shop</a>
             @endif

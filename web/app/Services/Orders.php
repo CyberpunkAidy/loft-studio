@@ -224,14 +224,17 @@ class Orders
 
     /**
      * Cancel the plans an undone sale granted, take people out of the series it paid for (their
-     * classes still to come are cancelled), and restock its products. When it was refunded, a
+     * classes still to come are cancelled), cancel the event tickets it bought, and restock its products. When it was refunded, a
      * renewing Stripe membership is left alone (Refunds ends it if staff ask).
      */
     private function takeBack(Order $order, string $reason): void
     {
-        foreach ($order->items()->with(['entitlement.plan', 'seriesEnrollment.series'])->get() as $item) {
+        foreach ($order->items()->with(['entitlement.plan', 'seriesEnrollment.series', 'ticketPurchase.event'])->get() as $item) {
             if ($item->seriesEnrollment) {
                 app(SeriesSignups::class)->withdraw($item->seriesEnrollment, $reason);
+            }
+            if ($item->ticketPurchase) {
+                app(TicketSales::class)->cancel($item->ticketPurchase, $reason); // once, however many lines it has
             }
             $entitlement = $item->entitlement;
             $renewing = $reason === 'refunded' && filled($entitlement?->stripe_subscription_id);

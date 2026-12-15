@@ -585,6 +585,15 @@ form.inline { display: inline; }
 .series-classes li { counter-increment: cls; display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 1.1rem; border-top: 1px solid var(--line); }
 .series-classes li:first-child { border-top: 0; }
 .series-classes li > span:first-child::before { content: counter(cls) ". "; color: var(--muted); }
+/* Event tickets (decision 56): choosing how many, and the buyer's tickets with their door codes. */
+.ticket-types .ticket-type { display: flex; align-items: center; gap: 1rem; padding: .8rem 1.1rem; border-top: 1px solid var(--line); }
+.ticket-types .ticket-type:first-child { border-top: 0; }
+.ticket-types .ticket-type.disabled { opacity: .55; }
+.ticket-qty { width: 5rem; flex: none; text-align: center; }
+.tickets { display: grid; gap: .75rem; margin-bottom: 1rem; }
+.ticket { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-left: 4px solid var(--accent-line); }
+.ticket-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.35rem; font-weight: 700; letter-spacing: .08em; }
+.door-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; }
 /* Recording a photo answer for someone (decision 46): a small disclosure under their name. */
 .photo-record { margin-top: .45rem; font-size: .9rem; }
 .photo-record > summary { cursor: pointer; color: var(--accent-text); font-weight: 550; width: max-content; }

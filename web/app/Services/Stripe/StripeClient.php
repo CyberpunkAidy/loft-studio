@@ -325,26 +325,29 @@ class StripeClient
 
     /**
      * Hosted Checkout for an online shop order (App\Services\Shop): one line per product, the studio's
-     * Tax Rate on taxable ones, held for $minutes (the order's stock is reserved meanwhile).
+     * Tax Rate on taxable ones, held for $minutes (the order's stock is reserved meanwhile). Event
+     * tickets can be bought without an account (decision 56): with no $user, Stripe gets $email instead
+     * of a Customer.
      */
-    public function createShopCheckout(Studio $studio, User $user, Order $order, string $successUrl, string $cancelUrl, int $minutes, string $kind = 'shop'): array
+    public function createShopCheckout(Studio $studio, ?User $user, Order $order, string $successUrl, string $cancelUrl, int $minutes, string $kind = 'shop', ?string $email = null): array
     {
         $taxRate = $kind === 'shop' ? $this->ensureTaxRate($studio) : null;
-        $metadata = [
+        $metadata = array_filter([
             'loft_studio_id' => $studio->id,
-            'loft_user_id' => $user->id,
+            'loft_user_id' => $user?->id,
             'loft_order_id' => $order->id,
-            'loft_kind' => $kind, // shop, or series (decision 47)
-        ];
+            'loft_kind' => $kind, // shop, series (decision 47), or tickets (decision 56)
+        ], fn ($value) => $value !== null);
         $params = [
-            'customer' => $this->ensureCustomer($studio, $user),
+            ...($user ? ['customer' => $this->ensureCustomer($studio, $user)] : array_filter(['customer_email' => $email])),
             'mode' => 'payment',
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
             'expires_at' => now()->addMinutes($minutes)->getTimestamp(),
             'metadata' => $metadata,
             'payment_intent_data' => ['metadata' => $metadata],
-            'line_items' => $order->items->map(fn ($item) => [
+            // Free tickets ride along on the order but not to Stripe, which charges only for the rest.
+            'line_items' => $order->items->reject(fn ($item) => $kind === 'tickets' && $item->unit_price_cents === 0)->map(fn ($item) => [
                 'quantity' => $item->quantity,
                 'price_data' => [
                     'currency' => $order->currency,

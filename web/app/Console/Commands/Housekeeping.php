@@ -21,6 +21,7 @@ use App\Services\SeriesSignups;
 use App\Services\Shop;
 use App\Services\StudioBilling;
 use App\Services\Texts;
+use App\Services\TicketSales;
 use App\Services\Videos;
 use App\Services\WeeklyBookings;
 use Illuminate\Console\Attributes\AsCommand;
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  * Hourly: class reminders, credit-expiry warnings, expiring entitlements, each studio's nightly member
  * snapshots (once its local time passes 2 AM) and churn scores from them, birthday, win-back and
  * churn-risk automations (from 10 AM),
- * settling online shop orders whose checkout has ended and card reader sales nobody finished, following
+ * settling online shop orders, series sign-ups and event tickets whose checkout has ended and card reader sales nobody finished, following
  * videos still on their way through Mux, catching up studios' Loft subscriptions with Stripe and
  * emailing owners whose trial is ending or whose studio is about to pause (decision 36), asking
  * members to carry on memberships imported from another system before they run out, booking the
@@ -47,7 +48,7 @@ class Housekeeping extends Command
 {
     protected $signature = 'loft:housekeeping';
 
-    public function handle(DomainEvents $events, MemberSnapshots $snapshots, ChurnScores $churn, Automations $automations, Shop $shop, SeriesSignups $series, ReaderPayments $readers, Videos $videos, StudioBilling $billing, MemberInvitations $invitations, Imports $imports, DemoStudios $demos, WeeklyBookings $weekly): int
+    public function handle(DomainEvents $events, MemberSnapshots $snapshots, ChurnScores $churn, Automations $automations, Shop $shop, SeriesSignups $series, TicketSales $tickets, ReaderPayments $readers, Videos $videos, StudioBilling $billing, MemberInvitations $invitations, Imports $imports, DemoStudios $demos, WeeklyBookings $weekly): int
     {
         $reminders = 0;
         $snapshotted = 0;
@@ -65,6 +66,7 @@ class Housekeeping extends Command
         $warnings = $this->creditWarnings();
         $shopOrders = $shop->sweep();
         $seriesSignups = $series->sweep();
+        $ticketSales = $tickets->sweep(); // decision 56
         $readerSales = $readers->sweep();
         $videosDone = $videos->sweep();
         $subscriptions = $billing->sweep();
@@ -77,7 +79,7 @@ class Housekeeping extends Command
         $demosBuilt = $demos->refill();
         $relayed = $events->relay();
 
-        $this->info("Reminders: {$reminders}. Expired: {$expired}. Credit warnings: {$warnings}. Snapshots: {$snapshotted}. Risk scores: {$scored}. Automated emails: {$automated}. Shop orders settled: {$shopOrders}. Series sign-ups settled: {$seriesSignups}. Reader sales settled: {$readerSales}. Videos finished: {$videosDone}. Subscriptions synced: {$subscriptions}. Billing emails: {$billingEmails}. Renewal reminders: {$renewals}. Weekly bookings made: {$weeklyBooked}. Import drafts cleared: {$pruned}. Link requests deleted: {$leadsDeleted}. Events relayed: {$relayed}. Demo studios removed: {$demosRemoved}. Spare demos built: {$demosBuilt}.");
+        $this->info("Reminders: {$reminders}. Expired: {$expired}. Credit warnings: {$warnings}. Snapshots: {$snapshotted}. Risk scores: {$scored}. Automated emails: {$automated}. Shop orders settled: {$shopOrders}. Series sign-ups settled: {$seriesSignups}. Ticket sales settled: {$ticketSales}. Reader sales settled: {$readerSales}. Videos finished: {$videosDone}. Subscriptions synced: {$subscriptions}. Billing emails: {$billingEmails}. Renewal reminders: {$renewals}. Weekly bookings made: {$weeklyBooked}. Import drafts cleared: {$pruned}. Link requests deleted: {$leadsDeleted}. Events relayed: {$relayed}. Demo studios removed: {$demosRemoved}. Spare demos built: {$demosBuilt}.");
 
         return self::SUCCESS;
     }

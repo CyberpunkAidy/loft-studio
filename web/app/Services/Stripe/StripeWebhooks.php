@@ -19,6 +19,7 @@ use App\Services\Orders;
 use App\Services\PaymentRequests;
 use App\Services\SeriesSignups;
 use App\Services\Shop;
+use App\Services\TicketSales;
 use App\Support\BookingException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -51,6 +52,7 @@ class StripeWebhooks
         private readonly Orders $orders,
         private readonly Shop $shop,
         private readonly SeriesSignups $series,
+        private readonly TicketSales $tickets,
     ) {}
 
     /**
@@ -163,6 +165,11 @@ class StripeWebhooks
 
             return new CheckoutResult(null);
         }
+        if (($cs['metadata']['loft_kind'] ?? null) === 'tickets') {
+            $this->tickets->fulfil($studio, $cs); // event tickets (decision 56)
+
+            return new CheckoutResult(null);
+        }
         if (($cs['status'] ?? 'complete') !== 'complete') {
             return new CheckoutResult(null);
         }
@@ -204,11 +211,12 @@ class StripeWebhooks
         return new CheckoutResult($entitlement, $created, $booking, $error);
     }
 
-    /** A Checkout Session expired unpaid: a shop order or series sign-up lets go of what it held. */
+    /** A Checkout Session expired unpaid: a shop order, series sign-up or ticket purchase lets go of what it held. */
     private function checkoutExpired(Studio $studio, array $cs): void
     {
         $this->shop->expired($studio, $cs);
         $this->series->expired($studio, $cs);
+        $this->tickets->expired($studio, $cs);
     }
 
     /**
@@ -229,6 +237,11 @@ class StripeWebhooks
         }
         if (($cs['metadata']['loft_kind'] ?? null) === 'series') {
             $this->series->failed($studio, $cs);
+
+            return;
+        }
+        if (($cs['metadata']['loft_kind'] ?? null) === 'tickets') {
+            $this->tickets->failed($studio, $cs);
 
             return;
         }

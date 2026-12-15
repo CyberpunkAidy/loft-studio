@@ -85,6 +85,13 @@ A series ([Series](Series)) is paid in full when signing up, as one order with a
 - **At the desk:** staff add someone from the series page, paid by cash, card, check and so on, or free.
 - **Refunds and voids:** a full refund or a voided desk sale takes the person out of the series, cancelling their classes still to come.
 
+## 5b. Event tickets
+
+Tickets to a studio's events ([Events and Tickets](Events-and-Tickets)) are one order with a `tickets` line per kind of ticket:
+- **Online:** like a series sign-up, with a 30-minute hold on the tickets, but the buyer needn't have an account: Stripe Checkout gets their email instead of a Customer. Free tickets in a paid order aren't sent to Stripe. Only free tickets: issued at once, with no order.
+- **At the door:** staff sell from the event's page, paid by cash, card, check and so on, or comped. A price staff set themselves is one line for the lot.
+- **Refunds and voids:** a full refund or a voided door sale cancels the tickets, and the buyer is emailed.
+
 ## 6. Card readers
 
 Stripe Terminal readers (BBPOS WisePOS E, Stripe Reader S700) at the front desk, on the studio's own Stripe account ([decision 28](Decisions)). Admins and owners set them up and use them:

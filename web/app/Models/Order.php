@@ -168,7 +168,13 @@ class Order extends Model
     /** Who bought it, for lists: their name, "Walk-in", or "Account deleted". */
     public function customerLabel(): string
     {
-        return $this->user?->name ?? ($this->walk_in ? 'Walk-in' : 'Account deleted');
+        return $this->user?->name ?? $this->ticketBuyer()?->buyer_name ?? ($this->walk_in ? 'Walk-in' : 'Account deleted');
+    }
+
+    /** The event tickets this sale bought, if any: their buyer needn't have an account (decision 56). */
+    public function ticketBuyer(): ?TicketPurchase
+    {
+        return $this->items->first(fn (OrderItem $item) => $item->ticket_purchase_id !== null)?->ticketPurchase;
     }
 
     /** The note staff added (on the sale, or on the payment record for plans added from a member's page). */

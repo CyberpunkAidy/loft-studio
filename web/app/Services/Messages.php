@@ -35,12 +35,49 @@ class Messages
         // A demo studio (decision 44) never emails anyone: logged as suppressed, never sent.
         $suppressed = $studio->isDemo()
             || ($marketing && ! StudioUser::where('studio_id', $studio->id)->where('user_id', $user->id)->first()?->allowsMarketingEmail());
+        $delivery = $this->log($message, $user->id, $dedupeKey, $category, $suppressed, $domainEventId, $automationId);
+        if (! $delivery || $suppressed) {
+            return $delivery;
+        }
+
+        $message->deliveryId = $delivery->id;
+        if ($marketing) {
+            $message->unsubscribeUrl = $this->unsubscribeUrl($studio, $user);
+        }
+        Mail::to($user->email, $user->name)->send($message);
+
+        return $delivery;
+    }
+
+    /**
+     * Queue a transactional $message to an address that may have no account behind it: someone who
+     * bought event tickets without signing in (decision 56). Logged and deduped like email().
+     */
+    public function emailAddress(string $email, ?string $name, StudioMessage $message, ?string $dedupeKey = null, ?int $userId = null): ?MessageDelivery
+    {
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return null;
+        }
+        $suppressed = $message->studio->isDemo();
+        $delivery = $this->log($message, $userId, $dedupeKey, 'transactional', $suppressed);
+        if (! $delivery || $suppressed) {
+            return $delivery;
+        }
+        $message->deliveryId = $delivery->id;
+        Mail::to($email, $name)->send($message);
+
+        return $delivery;
+    }
+
+    /** The message_deliveries row for a send, or null if its dedupe key was already used. */
+    private function log(StudioMessage $message, ?int $userId, ?string $dedupeKey, string $category, bool $suppressed, ?int $domainEventId = null, ?int $automationId = null): ?MessageDelivery
+    {
         $key = $dedupeKey ?? $message->kind.':'.Str::uuid();
 
         // ON CONFLICT DO NOTHING: safe inside a transaction on Postgres, unlike catching a violation.
         $inserted = MessageDelivery::query()->insertOrIgnore([
-            'studio_id' => $studio->id,
-            'user_id' => $user->id,
+            'studio_id' => $message->studio->id,
+            'user_id' => $userId,
             'domain_event_id' => $domainEventId,
             'automation_id' => $automationId,
             'channel' => 'email',
@@ -54,18 +91,8 @@ class Messages
         if ($inserted === 0) {
             return null;
         }
-        $delivery = MessageDelivery::where('dedupe_key', $key)->firstOrFail();
-        if ($suppressed) {
-            return $delivery;
-        }
 
-        $message->deliveryId = $delivery->id;
-        if ($marketing) {
-            $message->unsubscribeUrl = $this->unsubscribeUrl($studio, $user);
-        }
-        Mail::to($user->email, $user->name)->send($message);
-
-        return $delivery;
+        return MessageDelivery::where('dedupe_key', $key)->firstOrFail();
     }
 
     /** A link that unsubscribes this member from this studio's marketing email, without signing in. */

@@ -57,6 +57,8 @@ class DomainEvent extends Model
         'consent.sms_started' => 'Replied START to texts',
         'series.enrolled' => 'Signed up for a series',
         'series.withdrawn' => 'Taken out of a series',
+        'tickets.bought' => 'Got event tickets',
+        'tickets.cancelled' => 'Event tickets cancelled',
     ];
 
     protected function casts(): array
@@ -135,6 +137,8 @@ class DomainEvent extends Model
             'consent.sms_stopped' => $label.(($p['source'] ?? null) === 'carrier' ? ' (Twilio reported it when a text was sent)' : ''),
             'series.enrolled' => 'Signed up for '.($p['series_name'] ?? 'a series').(isset($p['classes']) ? ' ('.$p['classes'].' '.($p['classes'] === 1 ? 'class' : 'classes').')' : ''),
             'series.withdrawn' => 'Taken out of '.($p['series_name'] ?? 'a series').(($p['reason'] ?? null) === 'refunded' ? ' (refunded)' : ''),
+            'tickets.bought' => 'Got '.(isset($p['quantity']) ? $p['quantity'].' ' : '').(($p['quantity'] ?? 2) === 1 ? 'ticket' : 'tickets').' to '.($p['event_name'] ?? 'an event'),
+            'tickets.cancelled' => 'Tickets to '.($p['event_name'] ?? 'an event').' cancelled'.(($p['reason'] ?? null) === 'refunded' ? ' (refunded)' : ''),
             'video.watched' => 'Watched '.(isset($p['title']) ? '“'.$p['title'].'”' : 'a video'),
             'waiver.signed' => 'Signed '.($p['waiver_title'] ?? 'a waiver').(isset($p['version']) ? ' (v'.$p['version'].')' : ''),
             default => $label,
