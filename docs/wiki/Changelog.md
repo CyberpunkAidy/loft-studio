@@ -2,6 +2,13 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## 2026-12-15
+
+- **Clearer wording around event tickets** ([Events and Tickets](Events-and-Tickets), [#55](https://github.com/CyberpunkAidy/loft-studio/pull/55))
+  - **Voiding a sale** says what it undoes for that sale: its event tickets are cancelled, plans it added are cancelled, series sign-ups are withdrawn, or products go back into stock.
+  - **Demo studios** no longer say tickets were emailed, since a demo emails nobody.
+  - **New event form:** generic examples ("Spring Showcase", "Adult", "Child") instead of one studio's show.
+
 ## 2026-12-13
 
 - **Event tickets** ([decision 56](Decisions), [Events and Tickets](Events-and-Tickets), [#54](https://github.com/CyberpunkAidy/loft-studio/pull/54))

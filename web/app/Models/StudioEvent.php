@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A show, showcase, recital or workshop people buy tickets for (decision 56): "Nutcracker in the
- * Air, Dec 20 at 4 PM, Sunset Cirque Studio". Anyone can buy, with or without an account. Called
+ * A show, showcase, recital or workshop people buy tickets for (decision 56): "Spring Showcase,
+ * May 16 at 6 PM, at the studio". Anyone can buy, with or without an account. Called
  * StudioEvent because "Event" is Laravel's event facade.
  */
 #[Fillable(['studio_id', 'name', 'starts_at', 'ends_at', 'venue', 'address', 'description', 'capacity', 'max_per_order', 'published', 'sales_open'])]

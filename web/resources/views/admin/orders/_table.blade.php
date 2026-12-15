@@ -38,7 +38,7 @@
                     @elseif ($order->canRefund())
                         <a class="link link-danger small" href="{{ route('studio.admin.orders.refund', ['order' => $order, 'return' => request()->getRequestUri()]) }}">Refund</a>
                     @elseif ($order->channel === 'in_person' && $order->status === 'paid')
-                        <form method="post" action="{{ route('studio.admin.orders.void', ['order' => $order]) }}" class="inline" data-confirm="Void order #{{ $order->number }}? Plans it added are cancelled and products go back into stock. Use this for mistakes.">
+                        <form method="post" action="{{ route('studio.admin.orders.void', ['order' => $order]) }}" class="inline" data-confirm="Void order #{{ $order->number }}?{{ $order->voidEffects() ? ' '.$order->voidEffects() : '' }} Use this for mistakes.">
                             @csrf
                             <button class="link link-danger small">Void</button>
                         </form>

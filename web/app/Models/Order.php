@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 /**
  * One sale in the ledger (App\Services\Orders): what was bought, how it was paid, and for how much.
@@ -163,6 +165,23 @@ class Order extends Model
     public function itemsLabel(): string
     {
         return $this->items->map(fn (OrderItem $i) => $i->description.($i->quantity > 1 ? ' ×'.$i->quantity : ''))->join(' + ') ?: '—';
+    }
+
+    /**
+     * What voiding it undoes (Orders::takeBack), for the prompt before staff void it:
+     * "Event tickets are cancelled.", or "Plans it added are cancelled and products go back into stock."
+     */
+    public function voidEffects(): string
+    {
+        $has = fn (string $column) => $this->items->contains(fn (OrderItem $i) => $i->{$column} !== null);
+        $effects = array_keys(array_filter([
+            'plans it added are cancelled' => $has('entitlement_id'),
+            'series sign-ups are withdrawn' => $has('series_enrollment_id'),
+            'event tickets are cancelled' => $has('ticket_purchase_id'),
+            'products go back into stock' => $has('product_variant_id'),
+        ]));
+
+        return $effects ? Str::ucfirst(Arr::join($effects, ', ', ' and ')).'.' : '';
     }
 
     /** Who bought it, for lists: their name, "Walk-in", or "Account deleted". */
