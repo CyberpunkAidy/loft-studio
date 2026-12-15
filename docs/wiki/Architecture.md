@@ -17,7 +17,7 @@
 | Path | What's there |
 |---|---|
 | `app/Models` | Eloquent models: `Studio`, `StudioUser`, `User`, `Season`, `Category`, `Room`, `Apparatus`, `Program`, `ClassSession`, `Attendee`, `Plan`, `Entitlement`, `Booking`, `Waiver`, `WaiverVersion`, `WaiverSignature`, `WaiverOverride`, `Payment`, `StripeEvent`, `DomainEvent`, `MessageDelivery`, `MemberSnapshot`, `Automation`, `Order`, `OrderItem`, `Product`, `ProductVariant` |
-| `app/Services` | The business rules: `Bookings`, `BookingOptions`, `Entitlements`, `SessionGenerator`, `Rooms`, `Waivers`, `WaiverDownload`, `AccountDeletion`, `StudioRemoval`, `PaymentRequests`, `WeeklyBookings`, `OfflinePayments`, `PlanCheckout`, `Memberships`, `DomainEvents`, `Messages`, `Consent`, `MemberSnapshots`, `ChurnScores`, `Automations`, `AutomationTriggers`, `Orders`, `PointOfSale`, `CardReaders`, `ReaderPayments`, `Shop`, `CheckIns`, `CheckInCodes`, and `Stripe/StripeClient` and `Stripe/StripeWebhooks` |
+| `app/Services` | The business rules: `Bookings`, `BookingOptions`, `Entitlements`, `SessionGenerator`, `Rooms`, `Waivers`, `WaiverDownload`, `AccountDeletion`, `StudioRemoval`, `PaymentRequests`, `WeeklyBookings`, `OfflinePayments`, `PlanCheckout`, `Memberships`, `DomainEvents`, `Messages`, `Consent`, `MemberSnapshots`, `ChurnScores`, `Automations`, `AutomationTriggers`, `Orders`, `PointOfSale`, `CardReaders`, `ReaderPayments`, `Shop`, `CheckIns`, `CheckInCodes`, `Tutorial`, and `Stripe/StripeClient` and `Stripe/StripeWebhooks` |
 | `app/Http/Controllers` | `Admin/*` (staff), `Studio/*` (members and the public), `Auth/*`, `Api/V1/*` (the mobile app's API, `routes/api.php`), `PlatformController`, `StripeWebhookController` |
 | `app/Http/Resources/Api` | The API's JSON shapes; `app/Http/ApiErrors.php` renders every API error with a stable code ([API](API)) |
 | `app/Events`, `app/Listeners` | In-process events and the `StudioEmails` listener that sends member emails |
@@ -59,7 +59,7 @@ Elsewhere in the repository:
 | `demo_runs` | One row per demo started, and the real studio that browser went on to start, if any ([Demo Studio](Demo-Studio)) |
 | `referral_codes` | Referral codes: one per studio (`studio_id`), or a partner's (`name`); `disabled_at` turns one off ([Referrals and Signups](Referrals)) |
 | `studio_logos` | The studio's logo image, base64, one row per studio, written only by `App\Services\StudioLogos` and served at `/{studio}/logo/{hash}.{type}` ([decision 41](Decisions)) |
-| `studio_users` | A user's role at a studio, their Stripe customer ID on that studio's account, and marketing email consent (when, where, and when they unsubscribed) |
+| `studio_users` | A user's role at a studio, their Stripe customer ID on that studio's account, marketing email consent (when, where, and when they unsubscribed), and where they are in the guided tour (`tutorial_*`: the step they're on, the steps they moved past or skipped, when they started, hid or finished it; [decision 55](Decisions)) |
 | `seasons` | Date ranges that weekly classes run across |
 | `categories` | Age groups, levels and plan tags |
 | `rooms` | A studio's rooms, each with a capacity limit (`max_capacity`) |
@@ -129,6 +129,7 @@ All datetimes are stored in UTC and shown in the studio's time zone. Money is st
 - **`Consent`:** marketing email opt-in and opt-out, recorded with its source.
 - **`MemberSnapshots`:** each night's member snapshot.
 - **`ChurnScores`:** scores each snapshot for churn risk (rules, version `rules-v1`) into `member_risk_scores`.
+- **`Tutorial`:** the guided tour for staff ([decision 55](Decisions)): each person's steps (instructors get the check-in ones), whether each is done (checked against the studio where Loft can, otherwise marked by the person), the step they're on, and what the admin layout shows: the first-run offer, the bar, or nothing.
 - **`Automations`:** sends the automated emails: first-class follow-ups from the outbox (through `AutomationTriggers`, the registered handler), birthdays and win-backs from housekeeping ([Email](Email#automations)).
 
 Controllers stay thin and call these services. The mobile API calls the same services ([API](API)).

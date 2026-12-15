@@ -29,11 +29,11 @@
     @elseif ($studio->stripe_account_id)
         <h2>Finish connecting Stripe</h2>
         <p>Stripe needs a few more details{{ $studio->stripe_details_submitted ? ' and is reviewing your account' : '' }} before you can take payments.</p>
-        <form method="post" action="{{ route('studio.admin.payments.connect') }}">@csrf<button class="btn">Continue Stripe setup</button></form>
+        <form method="post" action="{{ route('studio.admin.payments.connect') }}">@csrf<button class="btn" data-tour="stripe">Continue Stripe setup</button></form>
     @else
         <h2>Connect Stripe</h2>
         <p>Use your existing Stripe account or create one. It takes about five minutes; you’ll need your business and bank details.</p>
-        <form method="post" action="{{ route('studio.admin.payments.connect') }}">@csrf<button class="btn">Connect Stripe</button></form>
+        <form method="post" action="{{ route('studio.admin.payments.connect') }}">@csrf<button class="btn" data-tour="stripe">Connect Stripe</button></form>
     @endif
 </div>
 

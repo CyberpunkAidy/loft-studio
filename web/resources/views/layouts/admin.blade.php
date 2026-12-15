@@ -57,6 +57,9 @@
             @endforeach
         </nav>
         <div class="sidebar-foot">
+            @unless ($billing->paused())
+                <a href="{{ route('studio.admin.tutorial') }}" @if (request()->routeIs('studio.admin.tutorial*')) aria-current="page" @endif><x-icon name="life-buoy" />Guided tour</a>
+            @endunless
             <a href="{{ route('studio.schedule') }}"><x-icon name="external-link" />View studio site</a>
             <a href="{{ route('studios') }}"><x-icon name="building-2" />All studios</a>
             <form method="post" action="{{ route('logout') }}">@csrf<button class="link"><x-icon name="log-out" />Sign out</button></form>
@@ -73,6 +76,9 @@
         @include('partials.flash')
         @unless (request()->routeIs('studio.admin.subscription*'))
             @include('admin._subscription-banner', ['billing' => $billing])
+        @endunless
+        @unless ($billing->paused())
+            @include('admin._tutorial-banner')
         @endunless
         @yield('content')
     </main>

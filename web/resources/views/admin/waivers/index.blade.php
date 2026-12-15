@@ -13,7 +13,7 @@
         @if ($waivers->sum('signatures_count') > 0)
             <a class="btn btn-secondary" href="{{ route('studio.admin.waivers.download') }}">Download signed waivers</a>
         @endif
-        <a class="btn" href="{{ route('studio.admin.waivers.create') }}">New waiver</a>
+        <a class="btn" href="{{ route('studio.admin.waivers.create') }}" data-tour="waiver">New waiver</a>
     </div>
 </div>
 @if ($waivers->isEmpty())

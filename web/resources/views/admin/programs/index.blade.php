@@ -8,7 +8,7 @@
         <h1>Programs</h1>
         <p>Weekly classes and one-off events. Saving a program creates its sessions for the season.</p>
     </div>
-    <a class="btn" href="{{ route('studio.admin.programs.create') }}">Add a program</a>
+    <a class="btn" href="{{ route('studio.admin.programs.create') }}" data-tour="classes">Add a program</a>
 </div>
 @if ($programs->isEmpty())
     <div class="card empty">

@@ -32,6 +32,14 @@
 		else { document.execCommand('copy'); done(); }
 	});
 
+	// The guided tour's bar names the step it's on: outline the buttons on this page that the step is about.
+	var tourBar = document.querySelector('[data-tour-step]');
+	if (tourBar) {
+		document.querySelectorAll('[data-tour~="' + tourBar.getAttribute('data-tour-step') + '"]').forEach(function (el) {
+			el.classList.add('tour-target');
+		});
+	}
+
 	// "Try the demo": building one can take a few seconds when no spare is ready, so say so.
 	document.querySelectorAll('[data-demo-start]').forEach(function (form) {
 		form.addEventListener('submit', function () {

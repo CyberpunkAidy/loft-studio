@@ -68,6 +68,7 @@
                     <li @class(['done' => $step['done']])><span class="dot" aria-hidden="true">{{ $step['done'] ? '✓' : '' }}</span><a href="{{ $step['url'] }}">{{ $step['label'] }}</a><span class="sr-only">{{ $step['done'] ? '(done)' : '(to do)' }}</span></li>
                 @endforeach
             </ul>
+            <p class="small" style="margin:.9rem 0 0">Want a hand? The <a href="{{ route('studio.admin.tutorial') }}">guided tour</a> walks you through each step.</p>
             <hr>
             <p class="small" style="margin:0">Share your schedule:<br><a href="{{ $scheduleUrl }}"><code>{{ $scheduleLink }}</code></a></p>
         @endif

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'email_marketing_consent_at', 'email_marketing_consent_source', 'email_unsubscribed_at',
     'import_id', 'invited_at', 'invitation_accepted_at',
     'sms_updates_at', 'sms_updates_source', 'sms_marketing_at', 'sms_marketing_source', 'sms_stopped_at',
+    'tutorial_step', 'tutorial_steps', 'tutorial_started_at', 'tutorial_dismissed_at', 'tutorial_finished_at',
 ])]
 class StudioUser extends Model
 {
@@ -41,6 +42,10 @@ class StudioUser extends Model
             'sms_updates_at' => 'datetime',
             'sms_marketing_at' => 'datetime',
             'sms_stopped_at' => 'datetime',
+            'tutorial_steps' => 'array',
+            'tutorial_started_at' => 'datetime',
+            'tutorial_dismissed_at' => 'datetime',
+            'tutorial_finished_at' => 'datetime',
         ];
     }
 
