@@ -13,7 +13,7 @@ These are different from **events in Programs**, which are one-off classes membe
 | Name, date, start and end time | The end time is optional. One earlier than the start means after midnight |
 | Venue, address | Shown on the event's page and in the ticket email |
 | About the event | Who it's for, how long it runs, and the studio's refund rules |
-| Tickets | One row for each kind: a name ("Adult", "Kid 10 & under"), a price (0 for free), an optional limit of that kind, and an optional note ("Bring two cans of food") |
+| Tickets | One row for each kind: a name ("Adult", "Child"), a price (0 for free), an optional limit of that kind, and an optional note ("Ages 12 and under") |
 | Most tickets in all | The venue's capacity. Free tickets count too, so the studio knows who's coming |
 | Most tickets per order | 10 unless changed. Staff selling at the door aren't limited by it |
 | Published | Puts the event on the studio's site, with **Events** in its menu |
@@ -62,7 +62,7 @@ A studio with its own website can link its event listing to the event's page on 
 | `ticket_types` | What's on sale: name, note, `price_cents`, optional `capacity`, `position` |
 | `ticket_purchases` | One buyer's tickets: name and email (no account needed; `user_id` when signed in), `status` (`pending` while paying, `active`, `cancelled`, or `released` when the payment never came), `source` (web or staff), quantity, total, and the private `token` |
 | `tickets` | One per person: the kind and price at the time of sale, the door `code`, and when and by whom it was checked in |
-| `order_items.ticket_purchase_id` | The sale in the ledger, as `tickets` lines: one per kind of ticket ("Nutcracker in the Air · Adult"), or one for the lot when staff charged their own amount |
+| `order_items.ticket_purchase_id` | The sale in the ledger, as `tickets` lines: one per kind of ticket ("Spring Showcase · Adult"), or one for the lot when staff charged their own amount |
 
 `App\Services\TicketSales` holds the rules: what's left (tickets being paid for count as taken), online checkout, door sales, check-in, cancelling, and settling Checkout (webhook, return page, hourly sweep). The Checkout Session carries `loft_kind` `tickets`. Recorded as `tickets.bought` and `tickets.cancelled`, with no names or addresses.
 

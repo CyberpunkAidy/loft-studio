@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\StudioMessage;
 use App\Models\DomainEvent;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Studio;
 use App\Models\StudioEvent;
 use App\Models\Ticket;
@@ -331,6 +332,12 @@ class TicketsTest extends TestCase
         $this->get("/{$slug}/admin/events/{$event->id}?q=dee")->assertOk()->assertSee('Dee Park');
         $this->get("/{$slug}/admin/events/{$event->id}?q=nobody")->assertOk()->assertSee('Nobody matches that.');
 
+        // Before voiding the sale, staff are told it cancels the tickets: the prompt says what each sale's void undoes.
+        $sale = Order::sole();
+        $this->get("/{$slug}/admin/sales")->assertOk()->assertSee("Void order #{$sale->number}? Event tickets are cancelled. Use this for mistakes.");
+        $mixed = (new Order)->setRelation('items', collect([new OrderItem(['entitlement_id' => 1]), new OrderItem(['product_variant_id' => 2])]));
+        $this->assertSame('Plans it added are cancelled and products go back into stock.', $mixed->voidEffects());
+
         $this->post("/{$slug}/admin/events/{$event->id}/check-in", ['code' => strtolower($ticket->code)])->assertSessionHas('success', 'Checked in: Adult for Dee Park.');
         $this->post("/{$slug}/admin/events/{$event->id}/check-in", ['code' => $ticket->code])->assertSessionHas('warning');
         $this->post("/{$slug}/admin/events/{$event->id}/check-in", ['code' => 'NOPE'])->assertSessionHas('error', 'No ticket to this event has that code.');
@@ -354,5 +361,25 @@ class TicketsTest extends TestCase
         $this->get("/{$slug}/admin/events/{$other->id}")->assertNotFound();
         $member = $this->userIn($studio, 'instructor');
         $this->actingAs($member)->get("/{$slug}/admin/events")->assertForbidden();
+    }
+
+    public function test_a_demo_studio_never_says_it_emailed_anyone(): void
+    {
+        $studio = $this->studio(['name' => 'Skyline', 'demo_expires_at' => now()->addDay()]);
+        $event = $this->makeEvent(studio: $studio);
+        [$adult, $kid] = $this->types($event);
+        $slug = $studio->slug;
+
+        $this->post("/{$slug}/events/{$event->id}", ['name' => 'Ana Ruiz', 'email' => 'ana@example.com', 'qty' => [$kid => 1]])
+            ->assertRedirect()->assertSessionHas('success', 'You’re all set! Demo studios don’t send email, so your tickets are only on this page.');
+
+        $this->actingAs($this->userIn($studio, 'owner'));
+        $this->post("/{$slug}/admin/events/{$event->id}/sell", ['qty' => [$adult => 1], 'method' => 'cash', 'name' => 'Dee Park', 'email' => 'dee@example.com', 'check_in' => 0])
+            ->assertSessionHas('success', '1 ticket added.');
+        $purchase = TicketPurchase::where('buyer_name', 'Dee Park')->sole();
+        $this->post("/{$slug}/admin/events/{$event->id}/purchases/{$purchase->id}/cancel")
+            ->assertSessionHas('success', 'Dee Park’s tickets are cancelled. To give money back, refund the payment under Sales.');
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 }

@@ -483,7 +483,7 @@ class TicketSales
     }
 
     /**
-     * The order lines: "Nutcracker in the Air · Adult", one per ticket type. A door sale at a price
+     * The order lines: "Spring Showcase · Adult", one per ticket type. A door sale at a price
      * staff set ($total) is one line for the lot.
      */
     private function items(TicketPurchase $purchase, array $lines, ?int $total = null): array

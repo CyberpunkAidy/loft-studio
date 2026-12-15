@@ -17,7 +17,7 @@
     @if ($event->exists) @method('put') @endif
     <fieldset class="fieldset form">
         <legend>The event</legend>
-        <x-field name="name" label="Name" :value="$event->name" required maxlength="120" placeholder="Nutcracker in the Air" />
+        <x-field name="name" label="Name" :value="$event->name" required maxlength="120" placeholder="Spring Showcase" />
         <div class="grid-3">
             <x-field name="date" label="Date" type="date" :value="$local?->format('Y-m-d')" required />
             <x-field name="start_time" label="Starts" type="time" :value="$local?->format('H:i')" required />
@@ -38,11 +38,11 @@
                 <div class="card" style="padding:.9rem 1rem">
                     @if ($type->exists)<input type="hidden" name="types[{{ $i }}][id]" value="{{ $type->id }}">@endif
                     <div class="grid-3">
-                        <x-field name="types[{{ $i }}][name]" label="Ticket" :value="$type->name" maxlength="80" placeholder="{{ $i === 0 ? 'Adult' : ($i === 1 ? 'Kid 10 & under' : '') }}" />
-                        <x-field name="types[{{ $i }}][price]" label="Price ({{ strtoupper($studio->currency) }})" type="number" min="0" step="0.01" :value="$money($type->exists ? $type->price_cents : null)" placeholder="20" />
+                        <x-field name="types[{{ $i }}][name]" label="Ticket" :value="$type->name" maxlength="80" placeholder="{{ $i === 0 ? 'Adult' : ($i === 1 ? 'Child' : '') }}" />
+                        <x-field name="types[{{ $i }}][price]" label="Price ({{ strtoupper($studio->currency) }})" type="number" min="0" step="0.01" :value="$money($type->exists ? $type->price_cents : null)" placeholder="{{ $i === 0 ? '20' : ($i === 1 ? '10' : '') }}" />
                         <x-field name="types[{{ $i }}][capacity]" label="Limit (optional)" type="number" min="1" :value="$type->capacity" placeholder="No limit" />
                     </div>
-                    <x-field name="types[{{ $i }}][description]" label="Note (optional)" :value="$type->description" maxlength="160" placeholder="Bring two cans of food for the food bank" />
+                    <x-field name="types[{{ $i }}][description]" label="Note (optional)" :value="$type->description" maxlength="160" placeholder="{{ $i === 1 ? 'Ages 12 and under' : '' }}" />
                     @if ($type->exists)<x-checkbox name="types[{{ $i }}][remove]" label="Remove this ticket" />@endif
                 </div>
             @endforeach

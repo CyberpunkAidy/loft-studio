@@ -122,8 +122,10 @@ class EventController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
+        $emailed = $purchase->buyer_email && ! $studio->isDemo(); // a demo emails nobody
+
         return redirect()->route('studio.admin.events.show', ['studioEvent' => $studioEvent])->with('success',
-            "{$purchase->quantity} ".($purchase->quantity === 1 ? 'ticket' : 'tickets').' added'.($request->boolean('check_in') ? ' and checked in' : '').($purchase->buyer_email ? ', and emailed.' : '.'));
+            "{$purchase->quantity} ".($purchase->quantity === 1 ? 'ticket' : 'tickets').' added'.($request->boolean('check_in') ? ' and checked in' : '').($emailed ? ', and emailed.' : '.'));
     }
 
     /** Check in by the code on someone's ticket. */
@@ -160,9 +162,11 @@ class EventController extends Controller
     /** Cancel someone's tickets. Money back is a refund under Sales, which cancels them too. */
     public function cancel(Studio $studio, StudioEvent $studioEvent, TicketPurchase $purchase, TicketSales $sales): RedirectResponse
     {
+        // Only tickets that were issued get a cancellation email, and a demo emails nobody.
+        $emailed = $purchase->isActive() && $purchase->buyer_email && ! $studio->isDemo();
         $sales->cancel($purchase, 'staff');
 
-        return back()->with('success', "{$purchase->buyer_name}’s tickets are cancelled".($purchase->buyer_email ? ' and they’ve been emailed' : '')
+        return back()->with('success', "{$purchase->buyer_name}’s tickets are cancelled".($emailed ? ' and they’ve been emailed' : '')
             .'. To give money back, refund the payment under Sales.');
     }
 

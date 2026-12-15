@@ -70,7 +70,11 @@ class EventController extends Controller
             return redirect($back)->withInput()->with('error', 'We couldn’t start checkout: '.$e->getMessage());
         }
 
-        return $url ? redirect()->away($url) : redirect($purchase->url())->with('success', 'You’re all set! We’ve emailed your tickets to '.$purchase->buyer_email.'.');
+        $done = $studio->isDemo() // a demo emails nobody
+            ? 'You’re all set! Demo studios don’t send email, so your tickets are only on this page.'
+            : 'You’re all set! We’ve emailed your tickets to '.$purchase->buyer_email.'.';
+
+        return $url ? redirect()->away($url) : redirect($purchase->url())->with('success', $done);
     }
 
     /** The buyer's tickets: a private link, no sign-in needed. Back from Checkout, settle it now rather than wait for the webhook. */
