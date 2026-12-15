@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Events with tickets (decision 55): shows, showcases and recitals. Staff set them up with their
+ * Events with tickets (decision 56): shows, showcases and recitals. Staff set them up with their
  * ticket types, see who's coming, sell tickets at the door (or comp them), check people in by code
  * or from the list, and cancel tickets.
  */

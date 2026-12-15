@@ -12,6 +12,7 @@ use App\Http\Controllers\Studio;
 use App\Http\Controllers\StudioBillingWebhookController;
 use App\Http\Controllers\TwilioWebhookController;
 use App\Models\Automation;
+use App\Services\Tutorial;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -85,7 +86,7 @@ Route::prefix('{studio}')
         Route::get('/classes/{program}', [Studio\ScheduleController::class, 'program'])->name('program');
         Route::get('/series/{series}', [Studio\SeriesController::class, 'show'])->whereNumber('series')->name('series');
         Route::get('/plans', [Studio\PlanController::class, 'index'])->name('plans');
-        // Events with tickets (decision 55): anyone can buy, signed in or not. The tickets page is the buyer's private link.
+        // Events with tickets (decision 56): anyone can buy, signed in or not. The tickets page is the buyer's private link.
         Route::get('/events', [Studio\EventController::class, 'index'])->name('events');
         Route::get('/events/{studioEvent}', [Studio\EventController::class, 'show'])->whereNumber('studioEvent')->name('events.show');
         Route::post('/events/{studioEvent}', [Studio\EventController::class, 'buy'])->whereNumber('studioEvent')->middleware('throttle:20,1')->name('events.buy');
@@ -170,13 +171,22 @@ Route::prefix('{studio}')
             Route::post('/checkin/{booking}', [Admin\CheckinController::class, 'mark'])->name('checkin.mark');
             Route::post('/people/{attendee}/photos', [Admin\PhotoAnswerController::class, 'store'])->name('people.photos');
 
+            // The guided tour (decision 55), for every staff member; instructors get the check-in steps only.
+            Route::get('/tutorial', [Admin\TutorialController::class, 'index'])->name('tutorial');
+            Route::post('/tutorial/start', [Admin\TutorialController::class, 'start'])->name('tutorial.start');
+            Route::post('/tutorial/restart', [Admin\TutorialController::class, 'restart'])->name('tutorial.restart');
+            Route::post('/tutorial/dismiss', [Admin\TutorialController::class, 'dismiss'])->name('tutorial.dismiss');
+            Route::get('/tutorial/{step}', [Admin\TutorialController::class, 'show'])->whereIn('step', Tutorial::STEPS)->name('tutorial.step');
+            Route::post('/tutorial/{step}/next', [Admin\TutorialController::class, 'next'])->whereIn('step', Tutorial::STEPS)->name('tutorial.next');
+            Route::post('/tutorial/{step}/skip', [Admin\TutorialController::class, 'skip'])->whereIn('step', Tutorial::STEPS)->name('tutorial.skip');
+
             Route::middleware('studio.role:admin')->group(function () {
                 Route::resource('programs', Admin\ProgramController::class)->except('show');
                 Route::post('programs/{program}/sessions', [Admin\ProgramController::class, 'sync'])->name('programs.sync');
                 Route::resource('series', Admin\SeriesController::class)->except('destroy');
                 Route::post('series/{series}/people', [Admin\SeriesController::class, 'add'])->name('series.add');
                 Route::post('series/{series}/people/{enrollment}/withdraw', [Admin\SeriesController::class, 'withdraw'])->name('series.withdraw');
-                Route::resource('events', Admin\EventController::class)->except('destroy')->parameters(['events' => 'studioEvent']); // decision 55
+                Route::resource('events', Admin\EventController::class)->except('destroy')->parameters(['events' => 'studioEvent']); // decision 56
                 Route::post('events/{studioEvent}/sell', [Admin\EventController::class, 'sell'])->name('events.sell');
                 Route::post('events/{studioEvent}/check-in', [Admin\EventController::class, 'checkInCode'])->middleware('throttle:120,1')->name('events.check-in');
                 Route::post('events/{studioEvent}/tickets/{ticket}/check-in', [Admin\EventController::class, 'checkIn'])->name('events.tickets.check-in');

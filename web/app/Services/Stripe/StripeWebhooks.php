@@ -166,7 +166,7 @@ class StripeWebhooks
             return new CheckoutResult(null);
         }
         if (($cs['metadata']['loft_kind'] ?? null) === 'tickets') {
-            $this->tickets->fulfil($studio, $cs); // event tickets (decision 55)
+            $this->tickets->fulfil($studio, $cs); // event tickets (decision 56)
 
             return new CheckoutResult(null);
         }

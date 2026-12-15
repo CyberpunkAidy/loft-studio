@@ -61,7 +61,7 @@ Reset the demo with `php artisan migrate:fresh --seed`. Emails go to `storage/lo
 | `/{studio}` | Public schedule; `/classes/{id}`, `/plans`, `/shop` (and its cart; checkout for members), `/videos` (the on-demand library), `/join`, `/login`, `/kiosk` (the check-in kiosk, set up with a device code) |
 | `/{studio}/account…` | Members: upcoming classes, family, plans & billing, waivers, history, profile, deleting the account |
 | `/{studio}/book/{session}` | Booking: choose who's coming (and the apparatus, if the class uses several) → waiver → membership/credit check → checkout if needed |
-| `/{studio}/admin…` | Staff: dashboard, check-in, sessions & rosters, programs, seasons, rooms, videos, members, automations, plans, point of sale, products, sales, payments and card readers, waivers, check-in devices, staff, settings |
+| `/{studio}/admin…` | Staff: dashboard, the guided tour, check-in, sessions & rosters, programs, seasons, rooms, videos, members, automations, plans, point of sale, products, sales, payments and card readers, waivers, check-in devices, staff, settings |
 | `/stripe/webhook` | Stripe Connect webhook (all studios) |
 | `/api/v1/…` | The mobile app's JSON API: Sanctum tokens, per-studio schedule, bookings, family, waivers, purchases and checkout ([API](https://github.com/CyberpunkAidy/loft-studio/wiki/API)) |
 
@@ -109,6 +109,7 @@ Reset the demo with `php artisan migrate:fresh --seed`. Emails go to `storage/lo
 - **Card readers** (`App\Services\CardReaders`, `App\Services\ReaderPayments`, Payments → Card readers): Stripe Terminal readers paired on the studio's account; the point of sale charges the cart on one, waits for the card on a page that refreshes itself, and records the sale when it's paid. Refunds go back to the card. Housekeeping settles sales left open.
 - **Event tickets** (`App\Services\TicketSales`, Admin → Events, `/{studio}/events`): shows and recitals with kinds of ticket, limits and the venue's capacity; anyone buys without an account (Stripe Checkout with the buyer's email, tickets held 30 minutes; free ones at once); one email with a private link to the tickets and their door codes; door sales, check-in by code, cancelling (also on refund or void). Housekeeping settles checkouts whose webhook never came.
 - **Online shop** (`App\Services\Shop`, `/{studio}/shop`): the same products, paid through Stripe Checkout with the studio's sales tax; stock held for 30 minutes while the member pays; picked up at the front desk (Admin → Sales → To pick up). `checkout.session.expired` releases an abandoned checkout's stock; housekeeping settles any checkout whose webhook never came.
+- **Guided tour** (`App\Services\Tutorial`, `/{studio}/admin/tutorial`): a first-run walk through setup for staff, offered once on their first page (the dashboard, or check-in for instructors), never in demo studios. Each step has its own page and opens the admin page where it's done, which shows a bar saying what to do there (`admin/_tutorial-banner`). Steps Loft can check (a season, a class, Stripe, plans in Stripe, a waiver in force, an import, other staff) tick themselves for everyone at the studio. Where each person is, and what they skipped or hid, is kept on their `studio_users` row (`tutorial_*` columns), so it's per person per studio.
 - **Users are global.** One login can be a member of one studio and staff at another. The role in each studio lives in `studio_users` (`member < instructor < admin < owner`) and is enforced by the `studio.role:` middleware. `tests/Feature/TenancyTest.php` covers both.
 - **Deleting an account** (Profile → Delete account) removes the user at every studio, with their family members, bookings and passes (`App\Services\AccountDeletion`). Signed waivers stay with each studio, unlinked from the account. Also:
   - Renewing memberships are cancelled in Stripe first, so the person isn't charged again. If Stripe can't be reached, nothing is deleted.
@@ -293,6 +294,7 @@ There are 250 tests. They cover:
 - studio logos: accepted and refused files, redrawing and resizing, serving and caching, replacing and removing, and where they show (pages, emails, the kiosk, the API)
 - waiver rules: program waivers, versions, enforcement, overrides and the download
 - the demo seeder
+- the guided tour: the first-run offer, following it to the end from signup, steps Loft ticks off itself, skipping, hiding and picking it up again (staying on the page, never another site), progress per person per studio, and instructors' steps
 
 They run on SQLite by default. To run them against Postgres:
 

@@ -326,7 +326,7 @@ class StripeClient
     /**
      * Hosted Checkout for an online shop order (App\Services\Shop): one line per product, the studio's
      * Tax Rate on taxable ones, held for $minutes (the order's stock is reserved meanwhile). Event
-     * tickets can be bought without an account (decision 55): with no $user, Stripe gets $email instead
+     * tickets can be bought without an account (decision 56): with no $user, Stripe gets $email instead
      * of a Customer.
      */
     public function createShopCheckout(Studio $studio, ?User $user, Order $order, string $successUrl, string $cancelUrl, int $minutes, string $kind = 'shop', ?string $email = null): array
@@ -336,7 +336,7 @@ class StripeClient
             'loft_studio_id' => $studio->id,
             'loft_user_id' => $user?->id,
             'loft_order_id' => $order->id,
-            'loft_kind' => $kind, // shop, series (decision 47), or tickets (decision 55)
+            'loft_kind' => $kind, // shop, series (decision 47), or tickets (decision 56)
         ], fn ($value) => $value !== null);
         $params = [
             ...($user ? ['customer' => $this->ensureCustomer($studio, $user)] : array_filter(['customer_email' => $email])),

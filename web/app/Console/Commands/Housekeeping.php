@@ -66,7 +66,7 @@ class Housekeeping extends Command
         $warnings = $this->creditWarnings();
         $shopOrders = $shop->sweep();
         $seriesSignups = $series->sweep();
-        $ticketSales = $tickets->sweep(); // decision 55
+        $ticketSales = $tickets->sweep(); // decision 56
         $readerSales = $readers->sweep();
         $videosDone = $videos->sweep();
         $subscriptions = $billing->sweep();

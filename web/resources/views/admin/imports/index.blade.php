@@ -25,7 +25,7 @@
                 @error('file_people')<small class="error">{{ $message }}</small>@enderror
             </label>
             <div class="actions">
-                <button class="btn">Upload and preview</button>
+                <button class="btn" data-tour="import">Upload and preview</button>
                 <a class="small" href="{{ route('studio.admin.imports.template', ['kind' => 'people']) }}">Download a template</a>
             </div>
         </form>

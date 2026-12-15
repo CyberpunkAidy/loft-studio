@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** What's on sale for an event (decision 55): "Adult" $20, "Kid 10 & under" free. Each can have its own limit. */
+/** What's on sale for an event (decision 56): "Adult" $20, "Kid 10 & under" free. Each can have its own limit. */
 #[Fillable(['studio_id', 'studio_event_id', 'name', 'description', 'price_cents', 'capacity', 'position'])]
 class TicketType extends Model
 {

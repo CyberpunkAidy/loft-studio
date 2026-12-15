@@ -8,7 +8,7 @@
         <h1>Plans &amp; pricing</h1>
         <p>What members can buy. Each plan covers the programs carrying its plan tags.</p>
     </div>
-    <a class="btn" href="{{ route('studio.admin.plans.create') }}">Add a plan</a>
+    <a class="btn" href="{{ route('studio.admin.plans.create') }}" data-tour="plans">Add a plan</a>
 </div>
 @unless ($studio->stripeReady())
     <div class="alert alert-warning">Members can’t buy plans until you <a href="{{ route('studio.admin.payments') }}">connect Stripe</a>. You can still create plans and comp them to members.</div>
@@ -16,7 +16,7 @@
 @if ($plans->isEmpty())
     <div class="card empty">
         <p>No plans yet. Most studios start with a monthly membership, a class pack and a drop-in.</p>
-        <a class="btn" href="{{ route('studio.admin.plans.create') }}">Add a plan</a>
+        <a class="btn" href="{{ route('studio.admin.plans.create') }}" data-tour="plans">Add a plan</a>
     </div>
 @else
     <div class="card card-flush table-wrap">
@@ -37,7 +37,7 @@
                         @if ($p->isStripeReady())
                             <span class="badge">Ready</span>
                         @elseif ($studio->stripeReady())
-                            <form method="post" action="{{ route('studio.admin.plans.sync', ['plan' => $p]) }}" class="inline">@csrf<button class="btn btn-secondary btn-small">Create in Stripe</button></form>
+                            <form method="post" action="{{ route('studio.admin.plans.sync', ['plan' => $p]) }}" class="inline">@csrf<button class="btn btn-secondary btn-small" data-tour="plans">Create in Stripe</button></form>
                         @else
                             <span class="badge badge-muted">Not connected</span>
                         @endif

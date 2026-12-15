@@ -171,7 +171,7 @@ class Order extends Model
         return $this->user?->name ?? $this->ticketBuyer()?->buyer_name ?? ($this->walk_in ? 'Walk-in' : 'Account deleted');
     }
 
-    /** The event tickets this sale bought, if any: their buyer needn't have an account (decision 55). */
+    /** The event tickets this sale bought, if any: their buyer needn't have an account (decision 56). */
     public function ticketBuyer(): ?TicketPurchase
     {
         return $this->items->first(fn (OrderItem $item) => $item->ticket_purchase_id !== null)?->ticketPurchase;

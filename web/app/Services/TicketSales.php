@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Selling tickets to a studio's events (decision 55). Anyone can buy, signed in or not. Online, it
+ * Selling tickets to a studio's events (decision 56). Anyone can buy, signed in or not. Online, it
  * works like a series sign-up: a pending purchase holds the tickets and a pending order goes to
  * Stripe Checkout; paying makes both real, and a checkout that expires or fails lets the tickets go.
  * Free tickets are issued at once. Staff sell at the door (cash, card, comp) and check people in.

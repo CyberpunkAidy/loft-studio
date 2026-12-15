@@ -51,7 +51,7 @@ class Messages
 
     /**
      * Queue a transactional $message to an address that may have no account behind it: someone who
-     * bought event tickets without signing in (decision 55). Logged and deduped like email().
+     * bought event tickets without signing in (decision 56). Logged and deduped like email().
      */
     public function emailAddress(string $email, ?string $name, StudioMessage $message, ?string $dedupeKey = null, ?int $userId = null): ?MessageDelivery
     {

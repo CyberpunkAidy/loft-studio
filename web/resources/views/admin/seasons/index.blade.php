@@ -49,7 +49,7 @@
                 <x-field name="ends_on" label="Ends" type="date" required />
             </div>
             <x-checkbox name="is_current" label="Current season" :checked="true" hint="New programs default to it." />
-            <button class="btn btn-small">Add season</button>
+            <button class="btn btn-small" data-tour="season">Add season</button>
         </form>
     </aside>
 </div>

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * A studio's events and their tickets (decision 55): anyone can buy, signed in or not. Paid tickets
+ * A studio's events and their tickets (decision 56): anyone can buy, signed in or not. Paid tickets
  * go through Stripe Checkout; the buyer lands on their tickets page, a private link that's also in
  * their email.
  */

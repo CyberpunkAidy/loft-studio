@@ -1,6 +1,6 @@
 # Events and Tickets
 
-Studios sell tickets to their shows, showcases and recitals in Loft ([decision 55](Decisions)). Anyone can buy, with or without an account: a parent buying for grandparents doesn't have to join the studio. Staff sell at the door too, and check people in by the code on each ticket.
+Studios sell tickets to their shows, showcases and recitals in Loft ([decision 56](Decisions)). Anyone can buy, with or without an account: a parent buying for grandparents doesn't have to join the studio. Staff sell at the door too, and check people in by the code on each ticket.
 
 These are different from **events in Programs**, which are one-off classes members book with a plan or a drop-in. A ticketed event is for an audience: seats, not spots in a class.
 

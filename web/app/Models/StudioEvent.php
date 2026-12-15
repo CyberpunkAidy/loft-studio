@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A show, showcase, recital or workshop people buy tickets for (decision 55): "Nutcracker in the
+ * A show, showcase, recital or workshop people buy tickets for (decision 56): "Nutcracker in the
  * Air, Dec 20 at 4 PM, Sunset Cirque Studio". Anyone can buy, with or without an account. Called
  * StudioEvent because "Event" is Laravel's event facade.
  */

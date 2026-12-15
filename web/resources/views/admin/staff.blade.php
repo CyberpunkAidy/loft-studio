@@ -64,7 +64,7 @@
             </div>
             <small class="hint muted">Name only needed if they don’t have an account yet — we’ll email them a link to set a password.</small>
             <x-select name="role" label="Role" :options="['instructor' => 'Instructor', 'admin' => 'Admin']" value="instructor" />
-            <button class="btn btn-small">Add</button>
+            <button class="btn btn-small" data-tour="team">Add</button>
         </form>
     </aside>
 </div>

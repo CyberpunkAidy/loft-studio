@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One buyer's tickets to an event (decision 55). "pending" holds them while the buyer pays;
+ * One buyer's tickets to an event (decision 56). "pending" holds them while the buyer pays;
  * "active" once paid, free, or sold by staff; "cancelled" (staff, or refunded) or "released" (the
  * payment never came) after. The buyer may have no account: their token is their private link.
  */

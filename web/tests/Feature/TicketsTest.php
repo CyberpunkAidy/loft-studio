@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** Decision 55: event tickets, bought online with or without an account, sold at the door, checked in by code. */
+/** Decision 56: event tickets, bought online with or without an account, sold at the door, checked in by code. */
 class TicketsTest extends TestCase
 {
     /** @var array<string, array<string, mixed>> */

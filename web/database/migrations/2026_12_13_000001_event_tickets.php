@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Event tickets (decision 55): a show, showcase, recital or workshop that anyone can buy tickets
+ * Event tickets (decision 56): a show, showcase, recital or workshop that anyone can buy tickets
  * for, with or without an account.
  *
  * - studio_events: the event, with its date, venue and how many people fit.
