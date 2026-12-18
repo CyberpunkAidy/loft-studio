@@ -90,6 +90,7 @@ A series ([Series](Series)) is paid in full when signing up, as one order with a
 Tickets to a studio's events ([Events and Tickets](Events-and-Tickets)) are one order with a `tickets` line per kind of ticket:
 - **Online:** like a series sign-up, with a 30-minute hold on the tickets, but the buyer needn't have an account: Stripe Checkout gets their email instead of a Customer. Free tickets in a paid order aren't sent to Stripe. Only free tickets: issued at once, with no order.
 - **At the door:** staff sell from the event's page, paid by cash, card, check and so on, or comped. A price staff set themselves is one line for the lot.
+- **At the door, on the buyer's phone** ([decision 57](Decisions)): staff show a QR code that opens a card-only Stripe Checkout on the studio's account. The order is in person, paid by "Card, on their phone", and isn't a sale until it's paid. Refunded through Stripe, not voided.
 - **Refunds and voids:** a full refund or a voided door sale cancels the tickets, and the buyer is emailed.
 
 ## 6. Card readers

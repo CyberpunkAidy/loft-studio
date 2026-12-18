@@ -62,6 +62,7 @@
                                     @if ($p->user_id && $p->user)<a href="{{ route('studio.admin.members.show', ['member' => $p->user_id]) }}"><strong>{{ $p->buyer_name }}</strong></a>@else<strong>{{ $p->buyer_name }}</strong>@endif
                                     @if ($p->buyer_email)<div class="muted small">{{ $p->buyer_email }}</div>@endif
                                     @if ($p->status !== 'active')<span class="badge badge-muted">{{ $p->statusLabel() }}</span>@endif
+                                    @if ($p->awaitsPhone())<a class="small" href="{{ route('studio.admin.events.purchases.pay', ['studioEvent' => $event, 'purchase' => $p]) }}">Show code to pay</a>@endif
                                 </td>
                                 <td>
                                     @foreach ($p->tickets as $t)
@@ -117,10 +118,11 @@
                         <x-select name="method" label="Paid by" :options="$methods" value="cash" />
                         <x-field name="amount" label="Amount (optional)" type="number" min="0" step="0.01" placeholder="Ticket prices" />
                     </div>
+                    @isset($methods['phone'])<p class="small muted" style="margin:0">“On their phone” shows a code for them to scan and pay by card.</p>@endisset
                     <x-field name="name" label="Name (optional)" maxlength="120" />
                     <x-field name="email" label="Email (optional)" type="email" maxlength="190" hint="We’ll email them their tickets." />
                     <x-field name="note" label="Note (optional)" maxlength="190" placeholder="Receipt #, or why it’s free" />
-                    <x-checkbox name="check_in" label="Check them in now" :checked="true" />
+                    <x-checkbox name="check_in" label="Check them in now" :checked="true" :hint="isset($methods['phone']) ? 'Paying on their phone: once they’ve paid.' : null" />
                     <button class="btn">Add tickets</button>
                 </form>
             @endif

@@ -110,12 +110,12 @@ class Order extends Model
     }
 
     /**
-     * Can be refunded from Loft: a paid sale taken through Stripe (online, or on a card reader) with
-     * money left to give back.
+     * Can be refunded from Loft: a paid sale taken through Stripe (online, on a card reader, or on the
+     * buyer's phone at the door) with money left to give back.
      */
     public function canRefund(): bool
     {
-        return $this->status === 'paid' && in_array($this->method, ['stripe', 'reader'], true)
+        return $this->status === 'paid' && in_array($this->method, ['stripe', 'reader', 'phone'], true)
             && filled($this->stripe_payment_intent_id) && $this->refunded_cents < $this->total_cents;
     }
 
@@ -157,6 +157,7 @@ class Order extends Model
         return match ($this->method) {
             'stripe' => 'Online (Stripe)',
             'reader' => 'Card reader',
+            'phone' => 'Card, on their phone', // tickets at the door (decision 57)
             default => Payment::METHODS[$this->method] ?? $this->method,
         };
     }

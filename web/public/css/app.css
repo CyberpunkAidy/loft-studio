@@ -594,6 +594,9 @@ form.inline { display: inline; }
 .ticket { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-left: 4px solid var(--accent-line); }
 .ticket-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.35rem; font-weight: 700; letter-spacing: .08em; }
 .door-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; }
+/* The code to scan to pay at the door (decision 57): always black on white, so any camera reads it. */
+.pay-code { margin: 1rem auto; max-width: 19rem; }
+.pay-code svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem; }
 /* Recording a photo answer for someone (decision 46): a small disclosure under their name. */
 .photo-record { margin-top: .45rem; font-size: .9rem; }
 .photo-record > summary { cursor: pointer; color: var(--accent-text); font-weight: 550; width: max-content; }
