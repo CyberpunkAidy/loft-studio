@@ -329,7 +329,7 @@ class StripeClient
      * tickets can be bought without an account (decision 56): with no $user, Stripe gets $email instead
      * of a Customer.
      */
-    public function createShopCheckout(Studio $studio, ?User $user, Order $order, string $successUrl, string $cancelUrl, int $minutes, string $kind = 'shop', ?string $email = null): array
+    public function createShopCheckout(Studio $studio, ?User $user, Order $order, string $successUrl, string $cancelUrl, int $minutes, string $kind = 'shop', ?string $email = null, bool $cardOnly = false): array
     {
         $taxRate = $kind === 'shop' ? $this->ensureTaxRate($studio) : null;
         $metadata = array_filter([
@@ -356,6 +356,9 @@ class StripeClient
                 ],
             ] + ($taxRate && $item->variant?->product?->taxable ? ['tax_rates' => [$taxRate]] : []))->values()->all(),
         ];
+        if ($cardOnly) {
+            $params['payment_method_types'] = ['card']; // cards and phone wallets: paid at once, unlike a bank debit
+        }
         if ($this->platformFeePercent > 0) {
             $params['payment_intent_data']['application_fee_amount'] = (int) round($order->total_cents * $this->platformFeePercent / 100);
         }

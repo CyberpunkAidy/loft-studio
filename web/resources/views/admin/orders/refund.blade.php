@@ -38,7 +38,7 @@
         <div class="card mt">
             <h3>What the refund does</h3>
             <ul class="refund-effects">
-                <li><strong>{{ \App\Support\Money::format($left, $order->currency) }}</strong> goes back to the {{ $order->method === 'reader' ? 'card' : 'customer’s card or account' }} through Stripe. Banks usually take 5 to 10 days to show it. Stripe doesn’t return its own fee.</li>
+                <li><strong>{{ \App\Support\Money::format($left, $order->currency) }}</strong> goes back to the {{ in_array($order->method, ['reader', 'phone'], true) ? 'card' : 'customer’s card or account' }} through Stripe. Banks usually take 5 to 10 days to show it. Stripe doesn’t return its own fee.</li>
                 @foreach ($takenBack as $item)
                     <li><strong>{{ $item->entitlement->plan?->name ?? $item->description }}</strong> is cancelled{{ $item->entitlement->isCredits() ? ' ('.$item->entitlement->credits_remaining.' '.\Illuminate\Support\Str::plural('credit', (int) $item->entitlement->credits_remaining).' left on it)' : '' }}. Classes already booked with it stay booked; remove them from the class if you need to.</li>
                 @endforeach

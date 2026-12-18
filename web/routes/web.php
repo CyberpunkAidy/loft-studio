@@ -91,6 +91,8 @@ Route::prefix('{studio}')
         Route::get('/events/{studioEvent}', [Studio\EventController::class, 'show'])->whereNumber('studioEvent')->name('events.show');
         Route::post('/events/{studioEvent}', [Studio\EventController::class, 'buy'])->whereNumber('studioEvent')->middleware('throttle:20,1')->name('events.buy');
         Route::get('/tickets/{token}', [Studio\EventController::class, 'tickets'])->where('token', '[A-Za-z0-9_]+')->name('tickets.show');
+        // Scanned at the door to pay by phone (decision 57). A whole queue can share the venue's one Wi-Fi address.
+        Route::get('/tickets/{token}/pay', [Studio\EventController::class, 'pay'])->where('token', '[A-Za-z0-9_]+')->middleware('throttle:120,1')->name('tickets.pay');
         Route::get('/shop', [Studio\ShopController::class, 'index'])->name('shop');
         Route::post('/shop/cart', [Studio\ShopController::class, 'add'])->middleware('throttle:60,1')->name('shop.add');
         Route::get('/shop/cart', [Studio\ShopController::class, 'cart'])->name('shop.cart');
@@ -192,6 +194,8 @@ Route::prefix('{studio}')
                 Route::post('events/{studioEvent}/tickets/{ticket}/check-in', [Admin\EventController::class, 'checkIn'])->name('events.tickets.check-in');
                 Route::post('events/{studioEvent}/tickets/{ticket}/undo', [Admin\EventController::class, 'undoCheckIn'])->name('events.tickets.undo');
                 Route::post('events/{studioEvent}/purchases/{purchase}/cancel', [Admin\EventController::class, 'cancel'])->name('events.purchases.cancel');
+                Route::get('events/{studioEvent}/purchases/{purchase}/pay', [Admin\EventController::class, 'phone'])->name('events.purchases.pay'); // decision 57
+                Route::post('events/{studioEvent}/purchases/{purchase}/pay/cancel', [Admin\EventController::class, 'cancelPhone'])->name('events.purchases.pay.cancel');
 
                 Route::get('sessions', [Admin\SessionController::class, 'index'])->name('sessions.index');
                 Route::get('sessions/{session}', [Admin\SessionController::class, 'show'])->name('sessions.show');

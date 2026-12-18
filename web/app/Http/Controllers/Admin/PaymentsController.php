@@ -27,8 +27,9 @@ class PaymentsController extends Controller
             }
         }
 
-        // Everything taken in person: plans added from a member's page and point-of-sale sales.
-        $inPerson = $studio->orders()->where('channel', 'in_person');
+        // Everything taken in person: plans added from a member's page, point-of-sale sales and tickets at
+        // the door. Only sales: one still waiting for a card, or never paid, has no date or number.
+        $inPerson = $studio->orders()->sales()->where('channel', 'in_person');
         $thisMonth = (clone $inPerson)->where('status', 'paid')->where('method', '!=', 'comp')->where('currency', $studio->currency)
             ->where('paid_at', '>=', $studio->localNow()->startOfMonth()->utc());
 

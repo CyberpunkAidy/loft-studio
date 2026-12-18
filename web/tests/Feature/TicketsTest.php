@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** Decision 56: event tickets, bought online with or without an account, sold at the door, checked in by code. */
+/** Decisions 56 and 57: event tickets, bought online with or without an account, sold at the door (also by phone), checked in by code. */
 class TicketsTest extends TestCase
 {
     /** @var array<string, array<string, mixed>> */
@@ -58,6 +58,9 @@ class TicketsTest extends TestCase
 
     private function expireSession(string $id)
     {
+        if ($this->sessions[$id]['status'] !== 'open') {
+            return Http::response(['error' => ['message' => 'Only Checkout Sessions with a status in ["open"] can be expired.']], 400);
+        }
         $this->sessions[$id]['status'] = 'expired';
 
         return Http::response($this->sessions[$id]);
@@ -361,6 +364,153 @@ class TicketsTest extends TestCase
         $this->get("/{$slug}/admin/events/{$other->id}")->assertNotFound();
         $member = $this->userIn($studio, 'instructor');
         $this->actingAs($member)->get("/{$slug}/admin/events")->assertForbidden();
+    }
+
+    public function test_someone_at_the_door_pays_on_their_own_phone_and_is_checked_in(): void
+    {
+        $event = $this->makeEvent();
+        [$adult, $kid] = $this->types($event);
+        $slug = $event->studio->slug;
+        $owner = $this->userIn($event->studio, 'owner');
+        $this->travelTo($event->starts_at->copy()->addMinutes(5)); // online sales have closed; the door hasn't
+        $this->actingAs($owner);
+        $admin = "/{$slug}/admin/events/{$event->id}";
+
+        $this->get($admin)->assertOk()->assertSee('Card, on their phone (scan a code)');
+        $response = $this->post("{$admin}/sell", ['qty' => [$adult => 2, $kid => 1], 'method' => 'phone', 'check_in' => 1]);
+        $purchase = TicketPurchase::sole();
+        $page = "{$admin}/purchases/{$purchase->id}/pay";
+        $response->assertRedirect($page);
+        $this->assertSame(['pending', 'staff', 4000, true], [$purchase->status, $purchase->source, $purchase->total_cents, $purchase->check_in_when_paid]);
+        $order = Order::sole();
+        $this->assertSame(['pending', 'in_person', 'phone', 4000, $owner->id, 'cs_1', null],
+            [$order->status, $order->channel, $order->method, $order->total_cents, $order->recorded_by_user_id, $order->stripe_checkout_session_id, $order->number]);
+
+        // Stripe takes cards only (nothing that clears days later), asks for their email, and sends them back to their tickets.
+        $this->assertSame([['card'], false, $purchase->url().'?session_id={CHECKOUT_SESSION_ID}', $purchase->url()], [$this->created[0]['payment_method_types'],
+            isset($this->created[0]['customer_email']), $this->created[0]['success_url'], $this->created[0]['cancel_url']]);
+        $this->assertCount(1, $this->created[0]['line_items']); // the free ticket stays off the payment page
+
+        // Staff see the code, waiting; the tickets are held and nobody's in yet.
+        $this->get($page)->assertOk()->assertSee('Scan to pay')->assertSee('$40.00')->assertSee('2 × Adult, 1 × Kid 10 &amp; under', false)
+            ->assertSee('class="pay-code"', false)->assertSee('http-equiv="refresh"', false)->assertSee('Cancel sale');
+        $this->get($admin)->assertOk()->assertSee('Show code to pay')->assertSee('Paying');
+        $this->assertSame(47, $this->sales()->availability($event, atDoor: true)['left']);
+        $this->assertSame(0, Ticket::whereNotNull('checked_in_at')->count());
+        $this->get("/{$slug}/admin/payments")->assertOk()->assertDontSee('Card, on their phone'); // not a sale until it's paid
+        $this->get("/{$slug}/admin/sales")->assertOk()->assertDontSee('Card, on their phone');
+
+        // The code leads straight to Stripe; coming back without paying, the tickets page has the way to pay.
+        $this->get("/{$slug}/tickets/{$purchase->token}/pay")->assertRedirect('https://checkout.stripe.com/c/pay/cs_1');
+        $this->get("/{$slug}/tickets/{$purchase->token}")->assertOk()->assertSee('Pay $40.00')->assertDontSee('Bank payments')->assertDontSee($purchase->tickets->first()->codeLabel());
+        $this->get("/{$slug}/tickets/".Str::random(40).'/pay')->assertNotFound();
+        Mail::assertNothingQueued();
+
+        // Paid: staff's page notices, and everyone's in. Their name and email come from Stripe.
+        $this->pay('cs_1');
+        $this->sessions['cs_1']['customer_details'] = ['name' => 'Ana Ruiz', 'email' => 'ana@example.com'];
+        $this->get($page)->assertRedirect($admin)->assertSessionHas('success', 'Paid by phone: $40.00 from Ana Ruiz for 3 tickets, checked in.');
+        $purchase->refresh();
+        $this->assertSame(['active', 'Ana Ruiz', 'ana@example.com'], [$purchase->status, $purchase->buyer_name, $purchase->buyer_email]);
+        $this->assertSame(3, $purchase->tickets()->whereNotNull('checked_in_at')->where('checked_in_by_user_id', $owner->id)->count());
+        $order->refresh();
+        $this->assertSame(['paid', 'pi_cs_1', true, 'Card, on their phone'], [$order->status, $order->stripe_payment_intent_id, $order->canRefund(), $order->methodLabel()]);
+        $this->assertNotNull($order->number);
+
+        // Everything that hears later changes nothing.
+        $this->webhook('checkout.session.completed', 'cs_1', 'evt_1')->assertOk();
+        $this->get($page)->assertRedirect($admin);
+        $this->get("/{$slug}/tickets/{$purchase->token}/pay")->assertRedirect($purchase->url());
+        $this->get("/{$slug}/tickets/{$purchase->token}?session_id=cs_1")->assertOk()->assertSee('You’re checked in. Enjoy!');
+        Mail::assertQueued(StudioMessage::class, 1);
+        Mail::assertQueued(StudioMessage::class, fn (StudioMessage $m) => $m->kind === 'tickets' && $m->hasTo('ana@example.com') && $m->details['Paid'] === '$40.00');
+        $this->get("/{$slug}/admin/payments")->assertOk()->assertSee('Card, on their phone')->assertSee('Ana Ruiz');
+
+        // A refund cancels the tickets, like any other sale paid through Stripe.
+        $this->get("/{$slug}/admin/orders/{$order->id}/refund")->assertOk()->assertSee('goes back to the card');
+        app(Orders::class)->refunded($order, 4000, $owner);
+        $this->assertSame('cancelled', $purchase->fresh()->status);
+        $this->get($page)->assertRedirect($admin)->assertSessionHas('warning', 'Those tickets have been cancelled.');
+    }
+
+    public function test_a_phone_sale_can_be_cancelled_unless_it_was_just_paid(): void
+    {
+        $event = $this->makeEvent(['capacity' => 2]);
+        [$adult] = $this->types($event);
+        $slug = $event->studio->slug;
+        $owner = $this->userIn($event->studio, 'owner');
+        $this->actingAs($owner);
+        $admin = "/{$slug}/admin/events/{$event->id}";
+
+        // At a price staff set, it's one line for the lot.
+        $purchase = $this->sales()->sellByPhone($event, [$adult => 2], $owner, 3000, 'Cam Lee', null, 'Two for $30');
+        $this->assertSame(['Nutcracker in the Air · 2 × Adult', 3000], [$this->created[0]['line_items'][0]['price_data']['product_data']['name'],
+            (int) $this->created[0]['line_items'][0]['price_data']['unit_amount']]);
+        $this->assertSame(0, $this->sales()->availability($event, atDoor: true)['left']);
+
+        $this->post("{$admin}/purchases/{$purchase->id}/pay/cancel")->assertRedirect($admin)
+            ->assertSessionHas('warning', 'That sale was closed without a payment. Nothing was charged, and the tickets were let go.');
+        $this->assertSame(['released', 'expired', 'expired'], [$purchase->fresh()->status, Order::sole()->status, $this->sessions['cs_1']['status']]);
+        $this->assertSame(2, $this->sales()->availability($event, atDoor: true)['left']);
+        $this->get("/{$slug}/tickets/{$purchase->token}/pay")->assertRedirect($purchase->url()); // the old code no longer takes money
+        $this->get("/{$slug}/admin/payments")->assertOk()->assertDontSee('Cam Lee');
+
+        // Cancelled just as they paid: the sale stands. Not checked in, since staff didn't ask for it.
+        $second = $this->sales()->sellByPhone($event, [$adult => 1], $owner, null, 'Dee Park', 'dee@example.com');
+        $this->assertSame('dee@example.com', $this->created[1]['customer_email']);
+        $this->pay('cs_2');
+        $this->sessions['cs_2']['customer_details'] = ['name' => 'D PARK', 'email' => 'other@example.com'];
+        $this->post("{$admin}/purchases/{$second->id}/pay/cancel")->assertRedirect($admin)->assertSessionHas('success', 'Paid by phone: $20.00 from Dee Park for 1 ticket.');
+        $this->assertSame(['active', 'Dee Park', 'dee@example.com', null], [$second->fresh()->status, $second->fresh()->buyer_name, $second->fresh()->buyer_email, $second->tickets()->sole()->checked_in_at]);
+
+        // Cash sales have no code to show, and instructors can't open one.
+        $cash = $this->sales()->sellAtDoor($event, [$adult => 1], $owner, 'cash', null, null, null);
+        $this->get("{$admin}/purchases/{$cash->id}/pay")->assertNotFound();
+        $this->actingAs($this->userIn($event->studio, 'instructor'))->get("{$admin}/purchases/{$second->id}/pay")->assertForbidden();
+    }
+
+    public function test_phone_sales_settle_without_the_staff_page_open(): void
+    {
+        $event = $this->makeEvent();
+        [$adult] = $this->types($event);
+        $owner = $this->userIn($event->studio, 'owner');
+        $sell = fn () => $this->sales()->sellByPhone($event, [$adult => 1], $owner, null, null, null, null, checkIn: true);
+        [$webhook, $buyer, $sweptPaid, $walkedAway] = [$sell(), $sell(), $sell(), $sell()];
+
+        $this->pay('cs_1');
+        $this->webhook('checkout.session.completed', 'cs_1', 'evt_1')->assertOk();
+        $this->pay('cs_2');
+        $this->get("/{$event->studio->slug}/tickets/{$buyer->token}?session_id=cs_2")->assertOk()->assertSee('You’re checked in. Enjoy!');
+        $this->pay('cs_3');
+        $this->travel(TicketSales::HOLD_MINUTES + 11)->minutes();
+        $this->assertSame(2, $this->sales()->sweep());
+
+        foreach ([$webhook, $buyer, $sweptPaid] as $purchase) {
+            $this->assertSame(['active', true, $owner->id], [$purchase->fresh()->status, $purchase->tickets()->sole()->isCheckedIn(), $purchase->tickets()->sole()->checked_in_by_user_id]);
+        }
+        $this->assertSame(['released', false], [$walkedAway->fresh()->status, $walkedAway->tickets()->sole()->isCheckedIn()]);
+        $this->assertSame(0, $this->sales()->sweep());
+        Mail::assertNothingQueued(); // nobody gave an email
+    }
+
+    public function test_paying_by_phone_needs_stripe_and_something_to_pay(): void
+    {
+        $event = $this->makeEvent();
+        [$adult, $kid] = $this->types($event);
+        $admin = "/{$event->studio->slug}/admin/events/{$event->id}";
+        $this->actingAs($this->userIn($event->studio, 'owner'));
+
+        $this->from($admin)->post("{$admin}/sell", ['qty' => [$kid => 2], 'method' => 'phone'])->assertRedirect($admin)
+            ->assertSessionHas('error', 'Card payments must be at least $0.50. For free tickets, choose “No charge (comp)”.');
+        $this->from($admin)->post("{$admin}/sell", ['qty' => [$adult => 51], 'method' => 'phone'])->assertSessionHas('error', 'Only 50 “Adult” tickets are left.');
+        $this->assertSame([0, 0, []], [TicketPurchase::count(), Order::count(), $this->created]);
+
+        $event->studio->update(['stripe_charges_enabled' => false]);
+        $this->get($admin)->assertOk()->assertDontSee('on their phone');
+        $this->post("{$admin}/sell", ['qty' => [$adult => 1], 'method' => 'phone'])->assertSessionHasErrors('method');
+
+        $demo = $this->makeEvent(studio: $this->studio(['stripe_account_id' => 'acct_D', 'stripe_charges_enabled' => true, 'demo_expires_at' => now()->addDay()]));
+        $this->actingAs($this->userIn($demo->studio, 'owner'))->get("/{$demo->studio->slug}/admin/events/{$demo->id}")->assertOk()->assertDontSee('on their phone');
     }
 
     public function test_a_demo_studio_never_says_it_emailed_anyone(): void
