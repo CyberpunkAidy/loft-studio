@@ -24,12 +24,16 @@ use Throwable;
  * Selling tickets to a studio's events (decision 56). Anyone can buy, signed in or not. Online, it
  * works like a series sign-up: a pending purchase holds the tickets and a pending order goes to
  * Stripe Checkout; paying makes both real, and a checkout that expires or fails lets the tickets go.
- * Free tickets are issued at once. Staff sell at the door (cash, card, comp) and check people in.
+ * Free tickets are issued at once. Staff sell at the door (cash, card, comp) and check people in; a
+ * buyer at the door can also pay by card on their own phone, by scanning a code (decision 57).
  */
 class TicketSales
 {
     /** How long an online purchase holds its tickets while the buyer pays. */
     public const HOLD_MINUTES = 30;
+
+    /** The buyer's name on a door sale when staff don't give one. */
+    public const WALK_UP = 'At the door';
 
     /** Letters and digits that can't be misread at the door (no 0/O, 1/I/L). */
     private const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -150,7 +154,7 @@ class TicketSales
             $lines = $this->lines($event, $counts, $this->availability($event, atDoor: true), atDoor: true);
             $total = $method === 'comp' ? 0 : max(0, $amountCents ?? $this->total($lines));
             $purchase = $this->createPurchase($event, $lines, [
-                'buyer_name' => filled($name) ? $name : 'At the door',
+                'buyer_name' => filled($name) ? $name : self::WALK_UP,
                 'buyer_email' => filled($email) ? $email : null,
                 'source' => 'staff',
                 'total_cents' => $total,
@@ -171,10 +175,104 @@ class TicketSales
         });
         $this->activate($purchase);
         if ($checkIn) {
-            $purchase->tickets()->whereNull('checked_in_at')->update(['checked_in_at' => now(), 'checked_in_by_user_id' => $staff->id]);
+            $this->checkInAll($purchase, $staff->id);
         }
 
         return $purchase->fresh();
+    }
+
+    /**
+     * Staff sell tickets at the door to someone paying by card on their own phone (decision 57). Holds
+     * the tickets and opens a Stripe Checkout, which the buyer reaches by scanning a code (payUrl).
+     * Whatever hears from Stripe first settles it: staff's waiting page, the buyer coming back, the
+     * webhook or the hourly sweep. $checkIn marks them in once they've paid.
+     *
+     * @param  array<int|string, int|string|null>  $counts
+     *
+     * @throws TicketException|CheckoutException|StripeException
+     */
+    public function sellByPhone(StudioEvent $event, array $counts, User $staff, ?int $amountCents, ?string $name, ?string $email, ?string $note = null, bool $checkIn = false): TicketPurchase
+    {
+        $studio = $event->studio;
+        if (! $studio->stripeReady()) {
+            throw new CheckoutException('Connect Stripe before taking card payments at the door.');
+        }
+        [$purchase, $order] = DB::transaction(function () use ($event, $counts, $staff, $amountCents, $name, $email, $note, $checkIn, $studio) {
+            StudioEvent::whereKey($event->id)->lockForUpdate()->first();
+            $lines = $this->lines($event, $counts, $this->availability($event, atDoor: true), atDoor: true);
+            $total = $amountCents ?? $this->total($lines);
+            if ($total < ReaderPayments::MINIMUM_CENTS) {
+                throw new TicketException('Card payments must be at least '.Money::format(ReaderPayments::MINIMUM_CENTS, $studio->currency).'. For free tickets, choose “No charge (comp)”.');
+            }
+            $purchase = $this->createPurchase($event, $lines, [
+                'buyer_name' => filled($name) ? $name : self::WALK_UP,
+                'buyer_email' => filled($email) ? $email : null,
+                'source' => 'staff',
+                'total_cents' => $total,
+                'check_in_when_paid' => $checkIn,
+            ]);
+            $order = $this->orders->createPending($studio, [
+                'channel' => 'in_person',
+                'method' => 'phone',
+                'currency' => $studio->currency,
+                'subtotal_cents' => $total,
+                'total_cents' => $total,
+                'recorded_by_user_id' => $staff->id,
+                'note' => $note,
+                'walk_in' => true,
+            ], $this->items($purchase, $lines, $total));
+
+            return [$purchase, $order];
+        });
+        try {
+            $session = $this->stripe->createShopCheckout($studio, null, $order->load('items'), $purchase->url().'?session_id={CHECKOUT_SESSION_ID}',
+                $purchase->url(), self::HOLD_MINUTES, 'tickets', $purchase->buyer_email, cardOnly: true);
+        } catch (Throwable $e) {
+            $this->release($order, 'failed');
+            throw $e;
+        }
+        $order->update(['stripe_checkout_session_id' => $session['id']]);
+
+        return $purchase;
+    }
+
+    /**
+     * Where a sale being paid on the buyer's phone stands, asking Stripe. A paid one is settled here, once.
+     *
+     * @return 'paid'|'waiting'|'closed'
+     *
+     * @throws StripeException
+     */
+    public function settlePhone(TicketPurchase $purchase): string
+    {
+        return $this->settleSession($purchase, $this->sessionOf($purchase));
+    }
+
+    /**
+     * Staff cancelled it before it was paid: close Stripe's page and let the tickets go. If the payment
+     * went through at that moment, the sale stands instead.
+     *
+     * @return 'paid'|'waiting'|'closed'
+     *
+     * @throws StripeException
+     */
+    public function cancelPhone(TicketPurchase $purchase): string
+    {
+        $this->abandon($purchase);
+
+        return $this->settlePhone($purchase->refresh());
+    }
+
+    /**
+     * Stripe's payment page for tickets still to be paid for; null once they're paid, or let go.
+     *
+     * @throws StripeException
+     */
+    public function checkoutUrl(TicketPurchase $purchase): ?string
+    {
+        $cs = $this->sessionOf($purchase);
+
+        return $this->settleSession($purchase, $cs) === 'waiting' ? ($cs['url'] ?? null) : null;
     }
 
     /** Paid, free, or sold by staff: the tickets are good. Records it and emails the buyer, once. */
@@ -186,6 +284,9 @@ class TicketSales
                 return false;
             }
             $locked->update(['status' => 'active', 'purchased_at' => now()]);
+            if ($locked->check_in_when_paid) {
+                $this->checkInAll($locked, $this->orderOf($locked)?->recorded_by_user_id);
+            }
             $purchase->setRawAttributes($locked->getAttributes(), true);
             $this->events->record('tickets.bought', $purchase->studio_id, [
                 'event_id' => $purchase->studio_event_id,
@@ -280,6 +381,7 @@ class TicketSales
             'stripe_payment_intent_id' => is_array($cs['payment_intent'] ?? null) ? $cs['payment_intent']['id'] : ($cs['payment_intent'] ?? null),
         ]);
         if ($paid && ($purchase = $this->purchaseOf($order))) {
+            $this->fillInBuyer($purchase, $cs['customer_details'] ?? null);
             $this->activate($purchase);
         }
 
@@ -363,7 +465,7 @@ class TicketSales
     public function sweep(): int
     {
         $settled = 0;
-        Order::with('studio')->where('status', 'pending')->where('channel', 'online')
+        Order::with('studio')->where('status', 'pending') // bought online, or at the door on the buyer's phone
             ->whereHas('items', fn ($q) => $q->where('kind', 'tickets'))
             ->where('created_at', '<', now()->subMinutes(self::HOLD_MINUTES + 10))
             ->eachById(function (Order $order) use (&$settled) {
@@ -410,6 +512,55 @@ class TicketSales
     }
 
     /* ------------------------------------------------------------------ Helpers */
+
+    /** The Checkout Session a pending purchase is being paid with, from Stripe. */
+    private function sessionOf(TicketPurchase $purchase): ?array
+    {
+        $order = $purchase->status === 'pending' ? $this->orderOf($purchase) : null;
+
+        return $order?->stripe_checkout_session_id ? $this->stripe->retrieveCheckoutSession($order->studio, $order->stripe_checkout_session_id) : null;
+    }
+
+    /** @return 'paid'|'waiting'|'closed' */
+    private function settleSession(TicketPurchase $purchase, ?array $cs): string
+    {
+        if ($cs) {
+            match ($cs['status'] ?? '') {
+                'complete' => $this->fulfil($purchase->studio, $cs),
+                'expired' => $this->expired($purchase->studio, $cs),
+                default => null,
+            };
+            $purchase->refresh();
+        }
+
+        return match ($purchase->status) {
+            'active' => 'paid',
+            'pending' => 'waiting',
+            default => 'closed',
+        };
+    }
+
+    /**
+     * Someone who paid on their phone at the door typed their email (and a name) on Stripe's page: use
+     * them where staff left those blank, so the door list says who it is and they get their tickets.
+     */
+    private function fillInBuyer(TicketPurchase $purchase, ?array $details): void
+    {
+        if ($purchase->source !== 'staff' || ! $details) {
+            return;
+        }
+        $name = trim((string) ($details['name'] ?? ''));
+        $email = trim((string) ($details['email'] ?? ''));
+        $purchase->update(array_filter([
+            'buyer_name' => $purchase->buyer_name === self::WALK_UP && $name !== '' ? Str::limit($name, 117) : null,
+            'buyer_email' => ! $purchase->buyer_email && strlen($email) <= 190 && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null,
+        ]));
+    }
+
+    private function checkInAll(TicketPurchase $purchase, ?int $staffId): void
+    {
+        $purchase->tickets()->whereNull('checked_in_at')->update(['checked_in_at' => now(), 'checked_in_by_user_id' => $staffId]);
+    }
 
     /**
      * The ticket types and quantities asked for, checked against what's left.
@@ -545,12 +696,12 @@ class TicketSales
             'Event' => $event->name,
             'When' => $event->whenLabel(),
             'Where' => trim(implode(', ', array_filter([$event->venue, $event->address]))) ?: null,
-            'Tickets' => $tickets->countBy('type_name')->map(fn ($n, $type) => "{$n} × {$type}")->implode(', '),
+            'Tickets' => $purchase->ticketsLabel(),
             'Paid' => $purchase->total_cents > 0 ? Money::format($purchase->total_cents, $studio->currency) : null,
             'Door codes' => $tickets->map(fn (Ticket $t) => $t->codeLabel())->implode(', '),
         ]);
         $this->messages->emailAddress($purchase->buyer_email, $purchase->buyer_name, new StudioMessage($studio, 'Your tickets to '.$event->name,
-            ['You’re all set! Show this email or your tickets page at the door.'], $details,
+            [$tickets->every(fn (Ticket $t) => $t->isCheckedIn()) ? 'Thanks for coming! You’re checked in, and these are your tickets.' : 'You’re all set! Show this email or your tickets page at the door.'], $details,
             ['Plans changed? Just reply to this email.'],
             $purchase->url(), 'View your tickets', 'tickets'), "tickets:purchase:{$purchase->id}", $purchase->user_id);
     }

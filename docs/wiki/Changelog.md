@@ -2,6 +2,14 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## 2026-12-18
+
+- **Pay for tickets at the door by phone** ([decision 57](Decisions), [Events and Tickets](Events-and-Tickets#paying-on-their-own-phone), [#56](https://github.com/CyberpunkAidy/loft-studio/pull/56))
+  - **Sell at the door → Card, on their phone:** shows a QR code. The buyer scans it and pays by card or a phone wallet on Stripe; the page updates by itself and checks them in. No card reader needed, and it works after the show has started.
+  - **While they pay,** staff can go back to the door list, where the sale shows as Paying with a link to the code, or cancel it. Refunds are made from Sales.
+  - **Database:** `ticket_purchases.check_in_when_paid`.
+- **Fixed** ([#56](https://github.com/CyberpunkAidy/loft-studio/pull/56)): Admin → Payments failed to open after a card reader sale was cancelled, or while one was waiting for a card. It now lists only sales that were paid (or since voided or refunded).
+
 ## 2026-12-15
 
 - **Clearer wording around event tickets** ([Events and Tickets](Events-and-Tickets), [#55](https://github.com/CyberpunkAidy/loft-studio/pull/55))

@@ -42,8 +42,23 @@ These are different from **events in Programs**, which are one-off classes membe
 - **Check in:** type the code from someone's ticket, in any case and with or without the dash. A cancelled or unpaid ticket, or one already used, says so. Or press **Check in** next to the ticket on the door list; **Undo** reverses it.
 - **Door list:** everyone with tickets, their codes and kinds, what they paid and whether online or at the door. Search by name, email or code.
 - **Sell at the door:** choose how many of each kind, how they paid (cash, card, check and so on, or comp), and optionally an amount (the ticket prices otherwise), a name, an email (they're emailed their tickets) and a note. **Check them in now** is ticked, for people standing at the door. Sales stay open at the door until the event is over, as long as there's room.
+- **Paying by card on their own phone** ([decision 57](Decisions)): under **Paid by**, choose **Card, on their phone**. See below.
 - **Totals:** tickets sold of the limit, checked in, revenue, and how many were sold online or at the door.
 - **Sales:** each ticket sale is in Admin → Sales under the buyer's name, even with no account.
+
+### Paying on their own phone
+
+For studios with Stripe connected, with no card reader needed:
+
+1. Staff choose the tickets, **Card, on their phone**, and press **Add tickets**. A page shows the amount and a QR code.
+2. The buyer points their phone's camera at it and pays on Stripe Checkout, by card or a phone wallet such as Apple Pay. Only cards are taken, so the payment is known at once.
+3. The page updates by itself when they've paid, and checks them in if **Check them in now** was ticked. The buyer's phone shows their tickets.
+
+- **Works after the show starts,** when online sales have closed, until the event is over.
+- **Name and email:** if staff leave them blank, the ones typed on Stripe's page are used, so the door list says who it is and they're emailed their tickets.
+- **Helping the next person meanwhile:** the sale stays on the door list as **Paying**, with **Show code to pay** to bring the code back. It settles by itself, whether or not staff have the page open.
+- **Not paid:** **Cancel sale** lets the tickets go and closes Stripe's page. Otherwise they're held for 30 minutes. If the payment goes through just as staff cancel, the sale stands.
+- **Refunds:** from Sales, like a card reader sale.
 
 ## Cancelling and refunds
 
@@ -60,15 +75,16 @@ A studio with its own website can link its event listing to the event's page on 
 |---|---|
 | `studio_events` | The event: name, `starts_at`, `ends_at`, venue, address, description, `capacity`, `max_per_order`, `published`, `sales_open`. Named so because `Event` is Laravel's event facade |
 | `ticket_types` | What's on sale: name, note, `price_cents`, optional `capacity`, `position` |
-| `ticket_purchases` | One buyer's tickets: name and email (no account needed; `user_id` when signed in), `status` (`pending` while paying, `active`, `cancelled`, or `released` when the payment never came), `source` (web or staff), quantity, total, and the private `token` |
+| `ticket_purchases` | One buyer's tickets: name and email (no account needed; `user_id` when signed in), `status` (`pending` while paying, `active`, `cancelled`, or `released` when the payment never came), `source` (web or staff), quantity, total, `check_in_when_paid` (paying by phone at the door), and the private `token` |
 | `tickets` | One per person: the kind and price at the time of sale, the door `code`, and when and by whom it was checked in |
 | `order_items.ticket_purchase_id` | The sale in the ledger, as `tickets` lines: one per kind of ticket ("Spring Showcase · Adult"), or one for the lot when staff charged their own amount |
 
-`App\Services\TicketSales` holds the rules: what's left (tickets being paid for count as taken), online checkout, door sales, check-in, cancelling, and settling Checkout (webhook, return page, hourly sweep). The Checkout Session carries `loft_kind` `tickets`. Recorded as `tickets.bought` and `tickets.cancelled`, with no names or addresses.
+`App\Services\TicketSales` holds the rules: what's left (tickets being paid for count as taken), online checkout, door sales, paying by phone at the door, check-in, cancelling, and settling Checkout (webhook, return page, staff's waiting page, hourly sweep). A phone sale's order is `in_person` with the method `phone`, pending and unnumbered until it's paid. The Checkout Session carries `loft_kind` `tickets`. Recorded as `tickets.bought` and `tickets.cancelled`, with no names or addresses.
 
 ## Not yet
 
 - QR codes on tickets and scanning them at the kiosk.
+- Charging tickets on a Stripe card reader (the point of sale's readers take products and plans).
 - A member's tickets under My account (for now, the email's link shows them).
 - Promo codes, and passing the card fee on to buyers.
 - Assigned seats.

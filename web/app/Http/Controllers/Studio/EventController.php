@@ -97,4 +97,19 @@ class EventController extends Controller
 
         return view('studio.events.tickets', ['purchase' => $purchase->load('tickets'), 'event' => $purchase->event]);
     }
+
+    /** The code staff show at the door (decision 57): on to Stripe's payment page, or the tickets if it's already settled. */
+    public function pay(Studio $studio, string $token, TicketSales $sales): RedirectResponse
+    {
+        $purchase = $studio->ticketPurchases()->where('token', $token)->firstOrFail();
+        try {
+            $url = $sales->checkoutUrl($purchase);
+        } catch (StripeException $e) {
+            report($e);
+
+            return redirect($purchase->url())->with('error', 'We couldn’t open the payment page. Please try again.');
+        }
+
+        return $url ? redirect()->away($url) : redirect($purchase->url());
+    }
 }

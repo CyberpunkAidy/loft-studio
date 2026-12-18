@@ -9,7 +9,11 @@ use App\Models\StudioEvent;
 use App\Models\Ticket;
 use App\Models\TicketPurchase;
 use App\Models\TicketType;
+use App\Services\CheckInCodes;
+use App\Services\Stripe\StripeException;
 use App\Services\TicketSales;
+use App\Support\CheckoutException;
+use App\Support\Money;
 use App\Support\TicketException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +25,8 @@ use Illuminate\View\View;
 /**
  * Events with tickets (decision 56): shows, showcases and recitals. Staff set them up with their
  * ticket types, see who's coming, sell tickets at the door (or comp them), check people in by code
- * or from the list, and cancel tickets.
+ * or from the list, and cancel tickets. Someone at the door can pay by card on their own phone: staff
+ * show them a code to scan, on a page that waits for the payment (decision 57).
  */
 class EventController extends Controller
 {
@@ -82,7 +87,7 @@ class EventController extends Controller
                 'revenue' => (int) $active->sum('total_cents'),
                 'online' => (int) $active->where('source', 'web')->sum('quantity'),
             ],
-            'methods' => Payment::METHODS,
+            'methods' => $this->doorMethods($studio),
         ]);
     }
 
@@ -108,24 +113,71 @@ class EventController extends Controller
         $data = $request->validate([
             'qty' => ['required', 'array'],
             'qty.*' => ['nullable', 'integer', 'min:0', 'max:500'],
-            'method' => ['required', Rule::in(array_keys(Payment::METHODS))],
+            'method' => ['required', Rule::in(array_keys($this->doorMethods($studio)))],
             'amount' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'name' => ['nullable', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:190'],
             'note' => ['nullable', 'string', 'max:190'],
         ]);
+        $amount = isset($data['amount']) ? (int) round(100 * (float) $data['amount']) : null;
+        $buyer = [$data['name'] ?? null, $data['email'] ?? null, $data['note'] ?? null, $request->boolean('check_in')];
         try {
-            $purchase = $sales->sellAtDoor($studioEvent, $data['qty'], $request->user(), $data['method'],
-                isset($data['amount']) ? (int) round(100 * (float) $data['amount']) : null,
-                $data['name'] ?? null, $data['email'] ?? null, $data['note'] ?? null, $request->boolean('check_in'));
-        } catch (TicketException $e) {
+            if ($data['method'] === 'phone') {
+                $purchase = $sales->sellByPhone($studioEvent, $data['qty'], $request->user(), $amount, ...$buyer);
+
+                return redirect()->route('studio.admin.events.purchases.pay', ['studioEvent' => $studioEvent, 'purchase' => $purchase]);
+            }
+            $purchase = $sales->sellAtDoor($studioEvent, $data['qty'], $request->user(), $data['method'], $amount, ...$buyer);
+        } catch (TicketException|CheckoutException $e) {
             return back()->withInput()->with('error', $e->getMessage());
+        } catch (StripeException $e) {
+            report($e);
+
+            return back()->withInput()->with('error', 'Stripe couldn’t start the payment: '.$e->getMessage());
         }
 
         $emailed = $purchase->buyer_email && ! $studio->isDemo(); // a demo emails nobody
 
         return redirect()->route('studio.admin.events.show', ['studioEvent' => $studioEvent])->with('success',
             "{$purchase->quantity} ".($purchase->quantity === 1 ? 'ticket' : 'tickets').' added'.($request->boolean('check_in') ? ' and checked in' : '').($emailed ? ', and emailed.' : '.'));
+    }
+
+    /** The code to scan to pay. Asks Stripe each time it loads, and reloads itself until they've paid. */
+    public function phone(Studio $studio, StudioEvent $studioEvent, TicketPurchase $purchase, TicketSales $sales, CheckInCodes $codes): View|RedirectResponse
+    {
+        $this->abortUnlessByPhone($purchase, $sales);
+        $error = null;
+        try {
+            $state = $sales->settlePhone($purchase);
+        } catch (StripeException $e) {
+            report($e);
+            [$state, $error] = ['waiting', 'Couldn’t reach Stripe just now: '.$e->getMessage()];
+        }
+
+        return $state === 'waiting' ? view('admin.events.phone', [
+            'event' => $studioEvent,
+            'purchase' => $purchase->load('tickets'),
+            'svg' => $codes->svg($purchase->payUrl()),
+            'heldUntil' => $purchase->created_at->copy()->addMinutes(TicketSales::HOLD_MINUTES),
+            'error' => $error,
+        ]) : $this->phoneDone($studio, $studioEvent, $purchase, $state);
+    }
+
+    /** They changed their mind, or are paying another way: let the tickets go, unless they've just paid. */
+    public function cancelPhone(Studio $studio, StudioEvent $studioEvent, TicketPurchase $purchase, TicketSales $sales): RedirectResponse
+    {
+        $this->abortUnlessByPhone($purchase, $sales);
+        try {
+            $state = $sales->cancelPhone($purchase);
+        } catch (StripeException $e) {
+            report($e);
+
+            return back()->with('error', 'Couldn’t cancel it: '.$e->getMessage());
+        }
+
+        return $state === 'waiting'
+            ? back()->with('error', 'The payment couldn’t be cancelled yet. Wait a moment and try again.')
+            : $this->phoneDone($studio, $studioEvent, $purchase, $state);
     }
 
     /** Check in by the code on someone's ticket. */
@@ -168,6 +220,33 @@ class EventController extends Controller
 
         return back()->with('success', "{$purchase->buyer_name}’s tickets are cancelled".($emailed ? ' and they’ve been emailed' : '')
             .'. To give money back, refund the payment under Sales.');
+    }
+
+    /** Ways to pay at the door: as anywhere in person, and by card on their own phone once Stripe is connected. */
+    private function doorMethods(Studio $studio): array
+    {
+        return ($studio->stripeReady() && ! $studio->isDemo() ? ['phone' => 'Card, on their phone (scan a code)'] : []) + Payment::METHODS;
+    }
+
+    private function abortUnlessByPhone(TicketPurchase $purchase, TicketSales $sales): void
+    {
+        abort_unless($sales->orderOf($purchase)?->method === 'phone', 404);
+    }
+
+    /** Back to the door, saying whether they paid. */
+    private function phoneDone(Studio $studio, StudioEvent $event, TicketPurchase $purchase, string $state): RedirectResponse
+    {
+        $back = redirect()->route('studio.admin.events.show', ['studioEvent' => $event]);
+        if ($state !== 'paid') {
+            return $back->with('warning', $purchase->status === 'cancelled' // paid, then refunded or cancelled
+                ? 'Those tickets have been cancelled.'
+                : 'That sale was closed without a payment. Nothing was charged, and the tickets were let go.');
+        }
+        $from = $purchase->buyer_name === TicketSales::WALK_UP ? '' : ' from '.$purchase->buyer_name;
+        $in = $purchase->tickets()->whereNull('checked_in_at')->doesntExist();
+
+        return $back->with('success', 'Paid by phone: '.Money::format($purchase->total_cents, $studio->currency).$from.' for '
+            .$purchase->quantity.' '.($purchase->quantity === 1 ? 'ticket' : 'tickets').($in ? ', checked in.' : '.'));
     }
 
     /**
