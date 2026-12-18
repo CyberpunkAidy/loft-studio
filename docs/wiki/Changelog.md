@@ -2,6 +2,12 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## 2026-12-18
+
+- **A warning when a class has no dates** ([Features](Features#staff-studioadmin))
+  - **Saving a program** that nobody can book says so and what to do: add or choose a season, choose another because this one is over, or give a past event a new date. **Sync sessions with schedule** says it too.
+  - Before, it saved with "0 sessions created" and the class never appeared on the schedule.
+
 ## 2026-12-15
 
 - **Clearer wording around event tickets** ([Events and Tickets](Events-and-Tickets), [#55](https://github.com/CyberpunkAidy/loft-studio/pull/55))
