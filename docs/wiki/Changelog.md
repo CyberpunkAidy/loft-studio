@@ -4,6 +4,9 @@ Every change to the web app, newest first. Each links to its pull request. All w
 
 ## 2026-12-18
 
+- **A warning when a class has no dates** ([Features](Features#staff-studioadmin), [#57](https://github.com/CyberpunkAidy/loft-studio/pull/57))
+  - **Saving a program** that nobody can book says so and what to do: add or choose a season, choose another because this one is over, or give a past event a new date. **Sync sessions with schedule** says it too.
+  - Before, it saved with "0 sessions created" and the class never appeared on the schedule.
 - **Pay for tickets at the door by phone** ([decision 57](Decisions), [Events and Tickets](Events-and-Tickets#paying-on-their-own-phone), [#56](https://github.com/CyberpunkAidy/loft-studio/pull/56))
   - **Sell at the door → Card, on their phone:** shows a QR code. The buyer scans it and pays by card or a phone wallet on Stripe; the page updates by itself and checks them in. No card reader needed, and it works after the show has started.
   - **While they pay,** staff can go back to the door list, where the sale shows as Paying with a link to the code, or cancel it. Refunds are made from Sales.

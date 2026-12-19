@@ -57,7 +57,7 @@ class ProgramController extends Controller
 
         return redirect()->route('studio.admin.programs.edit', ['program' => $program])
             ->with('success', "Saved. {$result['created']} sessions created.")
-            ->with('warning', $this->clashWarning($rooms, $program));
+            ->with('warning', $this->warnings($generator, $rooms, $program));
     }
 
     public function edit(Studio $studio, Program $program): View
@@ -91,7 +91,39 @@ class ProgramController extends Controller
         }
 
         return back()->with('success', $this->syncMessage($lead, $result))
-            ->with('warning', $this->clashWarning($rooms, $program));
+            ->with('warning', $this->warnings($generator, $rooms, $program));
+    }
+
+    /** What to look at after saving: no dates to book, and rooms used twice at once. */
+    private function warnings(SessionGenerator $generator, Rooms $rooms, Program $program): ?string
+    {
+        return implode(' ', array_filter([$this->noDatesWarning($generator, $program), $this->clashWarning($rooms, $program)])) ?: null;
+    }
+
+    /** Why nobody can book this program, when its schedule has no dates still to come. */
+    private function noDatesWarning(SessionGenerator $generator, Program $program): ?string
+    {
+        $program = $program->fresh();
+        foreach ($generator->scheduledStarts($program) as $start) {
+            if ($start->isFuture()) {
+                return null;
+            }
+        }
+        if ($program->isEvent()) {
+            return 'This event’s date has passed, so nobody can book it. Choose a new date and save again.';
+        }
+
+        $season = $program->season ?? $program->studio->currentSeason();
+        $left = $program->sessions()->where('status', 'scheduled')->where('starts_at', '>', now())->exists();
+
+        return ($left
+            ? 'This class has no new dates. Only the ones people have booked are still on the schedule. '
+            : 'This class has no upcoming dates, so nobody can book it. ')
+            .match (true) {
+                $season !== null => "Its season, “{$season->name}” ({$season->starts_on->format('M j, Y')} – {$season->ends_on->format('M j, Y')}), has none left. Choose another season and save again.",
+                $program->studio->seasons()->exists() => 'It needs a season: choose one under Schedule and save again.',
+                default => 'It needs a season: add one under Seasons, then choose it here and save again.',
+            };
     }
 
     private function clashWarning(Rooms $rooms, Program $program): ?string
@@ -103,7 +135,8 @@ class ProgramController extends Controller
 
     public function sync(Studio $studio, Program $program, SessionGenerator $generator): RedirectResponse
     {
-        return back()->with('success', $this->syncMessage('Sessions are in step with the schedule.', $generator->sync($program)));
+        return back()->with('success', $this->syncMessage('Sessions are in step with the schedule.', $generator->sync($program)))
+            ->with('warning', $this->noDatesWarning($generator, $program));
     }
 
     public function destroy(Studio $studio, Program $program): RedirectResponse

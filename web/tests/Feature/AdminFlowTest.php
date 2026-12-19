@@ -69,6 +69,61 @@ class AdminFlowTest extends TestCase
             ->assertSessionHasErrors(['weekday', 'start_time']);
     }
 
+    public function test_saving_a_class_with_no_dates_warns(): void
+    {
+        $studio = $this->studio();
+        $this->actingAs($this->userIn($studio, 'owner'));
+        $url = "/{$studio->slug}/admin/programs";
+        $fields = ['title' => 'Technique', 'type' => 'class', 'weekday' => now()->addDay()->dayOfWeek, 'start_time' => '17:00', 'duration_min' => 30, 'capacity' => 12, 'is_published' => '1'];
+        $none = 'This class has no upcoming dates, so nobody can book it. ';
+
+        // No seasons at all, then one that isn't current and wasn't chosen.
+        $this->followingRedirects()->post($url, $fields)->assertOk()->assertSee($none.'It needs a season: add one under Seasons, then choose it here and save again.');
+        $program = Program::sole();
+        $season = $studio->seasons()->create(['name' => 'Now', 'starts_on' => now()->toDateString(), 'ends_on' => now()->addWeeks(4)->toDateString()]);
+        $chooseOne = $none.'It needs a season: choose one under Schedule and save again.';
+        $this->put("{$url}/{$program->id}", $fields)->assertSessionHas('warning', $chooseOne);
+        $this->post("{$url}/{$program->id}/sessions")->assertSessionHas('warning', $chooseOne);
+        $this->assertSame(0, $program->sessions()->count());
+
+        // Choosing it makes the dates, and the warning goes.
+        $this->put("{$url}/{$program->id}", $fields + ['season_id' => $season->id])->assertSessionHas('success')->assertSessionMissing('warning');
+        $this->assertGreaterThan(0, $program->sessions()->count());
+        $this->post("{$url}/{$program->id}/sessions")->assertSessionMissing('warning');
+
+        // So does leaving it empty when there's a current season.
+        $season->update(['is_current' => true]);
+        $this->put("{$url}/{$program->id}", $fields + ['season_id' => ''])->assertSessionMissing('warning');
+        $this->assertNull($program->fresh()->season_id);
+        $this->assertGreaterThan(0, $program->sessions()->count());
+
+        // An event whose date has gone by.
+        $event = ['title' => 'Workshop', 'type' => 'event', 'event_date' => now()->subWeek()->toDateString()] + $fields;
+        $this->post($url, $event)->assertSessionHas('warning', 'This event’s date has passed, so nobody can book it. Choose a new date and save again.');
+        $this->post($url, ['event_date' => now()->addWeek()->toDateString()] + $event)->assertSessionMissing('warning');
+    }
+
+    public function test_saving_a_class_whose_season_is_over_warns(): void
+    {
+        $studio = $this->studio();
+        $over = $studio->seasons()->create(['name' => 'Last year', 'starts_on' => now()->subWeeks(8)->toDateString(), 'ends_on' => now()->subWeeks(2)->toDateString()]);
+        $program = $this->program($studio, ['season_id' => $over->id]);
+        $this->actingAs($this->userIn($studio, 'owner'));
+        $url = "/{$studio->slug}/admin/programs/{$program->id}";
+        $fields = ['title' => 'Silks', 'type' => 'class', 'weekday' => 2, 'start_time' => '17:00', 'duration_min' => 60, 'capacity' => 10, 'season_id' => $over->id, 'is_published' => '1'];
+        $why = "Its season, “Last year” ({$over->starts_on->format('M j, Y')} – {$over->ends_on->format('M j, Y')}), has none left. Choose another season and save again.";
+
+        $this->put($url, $fields)->assertSessionHas('warning', 'This class has no upcoming dates, so nobody can book it. '.$why);
+
+        // Classes people booked are kept, so it doesn't say there are none.
+        $session = $this->classSession($program);
+        $member = $this->userIn($studio);
+        $this->credits($studio, $member);
+        app(Bookings::class)->book($session, $this->attendee($studio, $member), $member->id);
+        $this->put($url, $fields)->assertSessionHas('warning', 'This class has no new dates. Only the ones people have booked are still on the schedule. '.$why);
+        $this->assertModelExists($session);
+    }
+
     public function test_roster_capacity_comp_and_removal(): void
     {
         Mail::fake();
