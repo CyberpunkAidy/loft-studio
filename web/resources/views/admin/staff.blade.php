@@ -16,7 +16,12 @@
             <tbody>
             @foreach ($staff as $s)
                 <tr>
-                    <td><strong>{{ $s->user->name }}</strong><div class="muted small">{{ $s->user->email }}</div></td>
+                    <td>
+                        <strong>{{ $s->user->name }}</strong><div class="muted small">{{ $s->user->email }}</div>
+                        @if ($invitations->pending($s))
+                            <div class="small staff-invite"><span class="badge badge-warn">Hasn’t signed in yet</span> Invited {{ $studio->local($s->invited_at)->format('M j') }}</div>
+                        @endif
+                    </td>
                     <td>
                         @if ($s->role === 'owner')
                             Owner
@@ -32,7 +37,13 @@
                         @endif
                     </td>
                     <td>
-                        <div class="actions">
+                        <div class="actions staff-actions">
+                            @if ($invitations->pending($s))
+                                <form method="post" action="{{ route('studio.admin.staff.resend', ['studioUser' => $s]) }}" class="inline">
+                                    @csrf
+                                    <button class="link">Resend invite</button>
+                                </form>
+                            @endif
                             @if ($s->role !== 'owner' && auth()->user()->hasRoleIn($studio, 'owner'))
                                 <form method="post" action="{{ route('studio.admin.staff.update', ['studioUser' => $s]) }}" class="inline" data-confirm="Make {{ $s->user->first_name }} an owner? Owners have full access and can’t be removed.">
                                     @csrf @method('patch')
@@ -62,7 +73,7 @@
                 <x-field name="first_name" label="First name" />
                 <x-field name="last_name" label="Last name" />
             </div>
-            <small class="hint muted">Name only needed if they don’t have an account yet — we’ll email them a link to set a password.</small>
+            <small class="hint muted">Name only needed if they don’t have an account yet. We’ll email them a link to choose a password, which works for {{ $linkDays }} days; if it runs out, use Resend invite.</small>
             <x-select name="role" label="Role" :options="['instructor' => 'Instructor', 'admin' => 'Admin']" value="instructor" />
             <button class="btn btn-small" data-tour="team">Add</button>
         </form>

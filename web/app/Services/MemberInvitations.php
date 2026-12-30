@@ -39,10 +39,10 @@ class MemberInvitations
         return StudioUser::where('studio_id', $studio->id)->where('role', 'member')->whereNotNull('import_id')->whereNull('invited_at');
     }
 
-    /** @return Builder<StudioUser> invited, and not in yet */
+    /** @return Builder<StudioUser> imported members invited, and not in yet (staff invitations, decision 59, are on the Staff page) */
     public function waiting(Studio $studio): Builder
     {
-        return StudioUser::where('studio_id', $studio->id)->whereNotNull('invited_at')->whereNull('invitation_accepted_at');
+        return StudioUser::where('studio_id', $studio->id)->whereNotNull('import_id')->whereNotNull('invited_at')->whereNull('invitation_accepted_at');
     }
 
     /** @return Builder<StudioUser> waiting, and last emailed long enough ago to remind */
@@ -122,9 +122,9 @@ class MemberInvitations
     }
 
     /** A signed link to choose a password, which stops working once the password changes. */
-    public function welcomeUrl(Studio $studio, User $user): string
+    public function welcomeUrl(Studio $studio, User $user, int $days = self::LINK_DAYS): string
     {
-        return URL::temporarySignedRoute('studio.welcome', now()->addDays(self::LINK_DAYS), [
+        return URL::temporarySignedRoute('studio.welcome', now()->addDays($days), [
             'studio' => $studio,
             'member' => $user->id,
             'v' => self::fingerprint($user),

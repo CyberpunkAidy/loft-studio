@@ -492,7 +492,7 @@ class ImportTest extends TestCase
         // Links last 30 days.
         $toSam = $invitations->first(fn ($m) => $m->hasTo('sam@example.com'));
         $this->travel(30)->days();
-        $this->get($toSam->actionUrl)->assertRedirect("/{$studio->slug}/login")->assertSessionHas('warning', 'That invitation link has expired. Choose “Forgot your password?” below to get a new one.');
+        $this->get($toSam->actionUrl)->assertRedirect("/{$studio->slug}/login")->assertSessionHas('warning', 'That invitation link has expired. Choose “Forgot your password?” below to get a new one, or ask the studio to send the invitation again.');
         $this->assertNotNull($olga->fresh());
     }
 

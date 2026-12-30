@@ -248,6 +248,7 @@ Route::prefix('{studio}')
                 Route::post('staff', [Admin\StaffController::class, 'store'])->name('staff.store');
                 Route::patch('staff/{studioUser}', [Admin\StaffController::class, 'update'])->name('staff.update');
                 Route::delete('staff/{studioUser}', [Admin\StaffController::class, 'destroy'])->name('staff.destroy');
+                Route::post('staff/{studioUser}/invite', [Admin\StaffController::class, 'resend'])->middleware('throttle:10,1')->name('staff.resend');
 
                 Route::resource('videos', Admin\VideoController::class)->except(['show', 'create'])->middlewareFor('store', 'demo.off:video');
                 Route::get('videos/{video}/status', [Admin\VideoController::class, 'status'])->name('videos.status');

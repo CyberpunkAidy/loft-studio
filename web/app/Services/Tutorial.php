@@ -122,7 +122,7 @@ class Tutorial
                 'title' => 'Invite your team',
                 'summary' => 'Add your instructors and front-desk staff. Each gets their own login and a short tour.',
                 'page' => 'Staff', 'route' => 'studio.admin.staff.index', 'pages' => ['studio.admin.staff.*'],
-                'hint' => 'Under Add staff, enter their email (and name, if they’re new to Loft) and choose Instructor (check-in only) or Admin (everything), then press Add. New people get an email to set a password.',
+                'hint' => 'Under Add staff, enter their email (and name, if they’re new to Loft) and choose Instructor (check-in only) or Admin (everything), then press Add. New people get an email with a link to choose a password, which works for 7 days; Resend invite sends a fresh one.',
                 'check' => fn () => $studio->studioUsers()->whereIn('role', StudioUser::STAFF_ROLES)->count() > 1,
             ],
         ];

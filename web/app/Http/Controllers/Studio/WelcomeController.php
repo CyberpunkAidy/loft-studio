@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
 use App\Models\Studio;
+use App\Models\StudioUser;
 use App\Models\User;
 use App\Services\MemberInvitations;
 use Illuminate\Http\RedirectResponse;
@@ -15,13 +16,14 @@ use Illuminate\View\View;
 
 /**
  * /{studio}/welcome/{member}: where an invitation to a member imported from another system leads
- * (decision 37). The link is signed, lasts 30 days, and stops working once the password changes.
+ * (decision 37), and a staff invitation (decision 59). The link is signed, lasts 30 days (7 for
+ * staff), and stops working once the password changes. Staff land in the studio's admin.
  */
 class WelcomeController extends Controller
 {
     public function show(Request $request, Studio $studio, User $member): View|RedirectResponse
     {
-        return $this->stale($request, $studio, $member) ?? view('studio.welcome', ['member' => $member]);
+        return $this->stale($request, $studio, $member) ?? view('studio.welcome', ['member' => $member, 'staffRole' => $this->staffRole($studio, $member)]);
     }
 
     public function store(Request $request, Studio $studio, User $member, MemberInvitations $invitations): RedirectResponse
@@ -41,7 +43,15 @@ class WelcomeController extends Controller
         Auth::login($member, true);
         $request->session()->regenerate();
 
-        return redirect()->route('studio.account', ['studio' => $studio])->with('success', "You’re all set. Welcome to {$studio->name}!");
+        return redirect()->route($this->staffRole($studio, $member) ? 'studio.admin.dashboard' : 'studio.account', ['studio' => $studio])
+            ->with('success', "You’re all set. Welcome to {$studio->name}!");
+    }
+
+    private function staffRole(Studio $studio, User $member): ?string
+    {
+        $role = StudioUser::where('studio_id', $studio->id)->where('user_id', $member->id)->value('role');
+
+        return in_array($role, StudioUser::STAFF_ROLES, true) ? $role : null;
     }
 
     /** A link that expired, was tampered with, or was already used goes to sign-in instead. */
@@ -49,7 +59,7 @@ class WelcomeController extends Controller
     {
         if (! $request->hasValidSignature()) {
             return redirect()->route('studio.login', ['studio' => $studio])
-                ->with('warning', 'That invitation link has expired. Choose “Forgot your password?” below to get a new one.');
+                ->with('warning', 'That invitation link has expired. Choose “Forgot your password?” below to get a new one, or ask the studio to send the invitation again.');
         }
         if (! hash_equals(MemberInvitations::fingerprint($member), (string) $request->query('v'))) {
             return redirect()->route('studio.login', ['studio' => $studio])

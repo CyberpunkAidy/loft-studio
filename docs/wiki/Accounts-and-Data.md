@@ -4,7 +4,7 @@
 
 - **One login everywhere.** A person has one account (email and password) that works at every studio they belong to. Their role at each studio is separate ([Architecture](Architecture#tenancy)).
 - **Family members** (`attendees`) belong to one account at one studio. A parent books, pays and signs waivers for their children. Attendees under `minor_age` (default 18) are signed for by the account holder.
-- **Password resets** and staff invitations use the same Loft-branded email ([Email](Email)).
+- **Password resets** use a Loft-branded email whose link lasts an hour. Staff invitations are studio-branded, with a link to choose a password that lasts 7 days ([Email](Email), [decision 59](Decisions)).
 
 ## Deleting an account
 

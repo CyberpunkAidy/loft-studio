@@ -31,7 +31,7 @@ class ImportController extends Controller
             'uninvited' => $invitations->uninvited($studio)->count(),
             'waiting' => $invitations->waiting($studio)->count(),
             'remindable' => $invitations->remindable($studio)->count(),
-            'accepted' => StudioUser::where('studio_id', $studio->id)->whereNotNull('invitation_accepted_at')->count(),
+            'accepted' => StudioUser::where('studio_id', $studio->id)->whereNotNull('import_id')->whereNotNull('invitation_accepted_at')->count(),
             'hasPlans' => $studio->plans()->exists(),
             'hasMembers' => $studio->imports()->where('kind', 'people')->where('status', 'done')->exists(),
         ]);
