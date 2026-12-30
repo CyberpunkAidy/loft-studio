@@ -31,9 +31,11 @@ Keep these true, or change the page:
 - Open Graph and Twitter tags, a canonical link, and the share image `public/images/og/loft-home.jpg` (1200×630). **The share image has "$49" and "30 days" drawn into it.** Make it again if the price or trial changes.
 - JSON-LD with a `SoftwareApplication` (with the price from config) and an `FAQPage` built from the same questions shown on the page.
 - **The home page title** is "Studio software for aerial, pole and dance studios", the words owners search for ([decision 60](Decisions)).
-- **`/sitemap.xml`** (`SitemapController`) lists the home, pricing, aerial, pole, demo, sign-up, terms and privacy pages, and the schedule page of every real studio that isn't paused. `public/robots.txt` points to it.
-- **Kept out of search** with `<meta name="robots" content="noindex">`: `/owners`, demo studios (in `layouts/studio`), sign-in and password pages, welcome and pay links, and the demo's waiting page.
-- **Studio pages:** the schedule's description names up to three classes with dates coming up (`Studio::searchDescription()`); the plans page has its own. Filtered or dated schedule views have a canonical link to the main schedule and no description.
+- **`/sitemap.xml`** (`SitemapController`) lists the home, pricing, aerial, pole, demo, sign-up, terms and privacy pages, and the schedule page of every studio listed in search. `public/robots.txt` points to it.
+- **Which studios are listed** (`Studio::listedInSearch()`, [decision 61](Decisions)): not a demo, not paused, with classes coming up, and not turned off. The owner's switch is **Let search engines like Google show your studio** on Admin → Settings (setting `show_in_search`). Any other studio's pages are `noindex` (in `layouts/studio`).
+- **For Loft's owner**, in Render's shell: `php artisan loft:search` lists every real studio, whether it's in search and why not; `php artisan loft:search <slug> --hide` (or `--show`) turns one off or on, for example a test studio.
+- **Kept out of search** with `<meta name="robots" content="noindex">`: `/owners`, studios that aren't listed (above), sign-in and password pages, welcome and pay links, and the demo's waiting page.
+- **Studio pages:** the schedule's description names up to three classes with dates coming up, each name once (`Studio::searchDescription()`); the plans page has its own. Filtered or dated schedule views have a canonical link to the main schedule and no description.
 - **Google Search Console:** verify `loftstudio.app` with a DNS record (best), or put the token from Google's "HTML tag" method in `GOOGLE_SITE_VERIFICATION` on Render; the home page then shows the tag. Submit `https://loftstudio.app/sitemap.xml` once verified.
 
 ## The aerial and pole pages

@@ -45,6 +45,12 @@
         </div>
         <x-select name="timezone" label="Time zone" :options="\App\Support\Timezones::options()" :value="$studio->timezone" hint="Changing it doesn’t move existing sessions; re-save programs to regenerate them." />
         <p class="small muted" style="margin:0">Your schedule link: <code>{{ route('studio.schedule') }}</code></p>
+        @unless ($studio->isDemo())
+            <x-checkbox name="show_in_search" label="Let search engines like Google show your studio" :checked="$settings['show_in_search']" hint="Untick while you’re setting up or testing. Your schedule link still works for anyone you share it with." />
+            @if ($settings['show_in_search'] && ! $studio->hasUpcomingClasses())
+                <p class="small muted" style="margin:0">Search engines will see your studio once you have classes on your schedule.</p>
+            @endif
+        @endunless
     </fieldset>
 
     <fieldset class="fieldset form">

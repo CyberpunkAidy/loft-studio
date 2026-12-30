@@ -4,6 +4,11 @@ Every change to the web app, newest first. Each links to its pull request. All w
 
 ## 2026-12-30
 
+- **Test studios stay out of search** ([decision 61](Decisions), [Home Page](Home-Page#search-and-sharing), [#61](https://github.com/CyberpunkAidy/loft-studio/pull/61))
+  - Studios with no classes coming up, paused studios and demos are left out of the sitemap and marked `noindex`.
+  - Owners can turn search off on Admin → Settings (**Let search engines like Google show your studio**), for example while testing.
+  - `php artisan loft:search` lists which studios are in search and why not; `--hide` and `--show` change one.
+  - A studio's description no longer repeats a class name when two classes share it.
 - **Search: a sitemap, aerial and pole pages, and studio descriptions** ([decision 60](Decisions), [Home Page](Home-Page#search-and-sharing), [#60](https://github.com/CyberpunkAidy/loft-studio/pull/60))
   - New pages for owners searching by discipline: `/aerial-studio-software` and `/pole-studio-software`, linked from the footer and the home page.
   - `/sitemap.xml` lists Loft's pages and every real studio's schedule; `robots.txt` points to it.

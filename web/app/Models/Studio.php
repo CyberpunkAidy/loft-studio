@@ -59,6 +59,7 @@ class Studio extends Model
         'sales_tax_milli' => 0, // sales tax on taxable products, in thousandths of a percent (8875 = 8.875%)
         'ask_health' => true, // the injury question (decision 45)
         'ask_photo_consent' => true, // the photo and video question
+        'show_in_search' => true, // false keeps the studio out of search engines, e.g. while testing (decision 61)
     ] + self::TEXT_SETTINGS;
 
     /** Which booking messages also go by text, to members who opted in (decision 48). Set on Admin → Text messages. */
@@ -70,6 +71,8 @@ class Studio extends Model
 
     /** @var Collection<int, Waiver>|null */
     private ?Collection $activeWaiversCache = null;
+
+    private ?bool $hasUpcomingClassesCache = null;
 
     protected function casts(): array
     {
@@ -250,15 +253,47 @@ class Studio extends Model
         return $this->billing()->paused();
     }
 
+    /** Published classes with a session coming up: what makes a studio worth finding in search. */
+    private function upcomingClasses(): HasMany
+    {
+        return $this->programs()->where('type', 'class')->where('is_published', true)
+            ->whereHas('sessions', fn ($q) => $q->where('starts_at', '>', now())->where('status', '!=', 'cancelled'));
+    }
+
+    public function hasUpcomingClasses(): bool
+    {
+        return $this->hasUpcomingClassesCache ??= $this->upcomingClasses()->exists();
+    }
+
+    /**
+     * Should search engines list this studio (decisions 60 and 61)? Not a demo, not turned off on
+     * Settings, not paused, and with classes on its schedule; otherwise its pages are noindex and
+     * it's left out of the sitemap.
+     */
+    public function listedInSearch(): bool
+    {
+        return $this->searchListing() === null;
+    }
+
+    /** Why the studio isn't listed in search, in words for its owner, or null when it is. */
+    public function searchListing(): ?string
+    {
+        return match (true) {
+            $this->isDemo() => 'It’s a demo studio.',
+            ! $this->setting('show_in_search') => 'It’s turned off on Settings.',
+            $this->isPaused() => 'The studio is paused.',
+            ! $this->hasUpcomingClasses() => 'There are no classes on its schedule yet.',
+            default => null,
+        };
+    }
+
     /**
      * What search engines show under the studio's name (decision 60): up to three of its classes
      * with dates coming up, and what members can do there.
      */
     public function searchDescription(): string
     {
-        $classes = $this->programs()->where('type', 'class')->where('is_published', true)
-            ->whereHas('sessions', fn ($q) => $q->where('starts_at', '>', now())->where('status', '!=', 'cancelled'))
-            ->orderBy('title')->limit(4)->pluck('title');
+        $classes = $this->upcomingClasses()->select('title')->distinct()->orderBy('title')->limit(4)->pluck('title');
         $list = match (true) {
             $classes->isEmpty() => '',
             $classes->count() > 3 => ': '.$classes->take(3)->join(', ').' and more',
