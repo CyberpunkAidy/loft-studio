@@ -563,6 +563,21 @@ form.inline { display: inline; }
 .checklist .done a { color: var(--muted); text-decoration: line-through; }
 .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 
+/* Dashboard (decision 58) */
+.stat .stat-note em { display: inline-block; font-style: normal; color: var(--muted); font-size: .76rem; font-weight: 500; } /* inline-block: not underlined with the tile's link */
+.section-gap { margin-top: 1.75rem; }
+.dash-side { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.dash-side > .card + .card { margin-top: 0; }
+.attention h3 { font-size: .95rem; margin: 0 0 .2rem; display: flex; align-items: center; gap: .45rem; }
+.attention .attention-list + .attention-list { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .9rem; }
+.attention p { margin: 0 0 .45rem; }
+.attention ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .35rem; }
+.attention li { font-size: .92rem; line-height: 1.35; }
+.attention li .muted { display: block; }
+.activity { list-style: none; padding: 0; margin: 0; }
+.activity li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .55rem 0; font-size: .93rem; }
+.activity li + li { border-top: 1px solid var(--line); }
+
 /* Check-in */
 .session-tabs { display: flex; gap: .45rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
 .session-tabs a { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: .5rem .85rem; text-decoration: none; color: var(--ink-2); font-size: .88rem; font-weight: 550; box-shadow: var(--shadow-xs); }
@@ -628,6 +643,7 @@ form.inline { display: inline; }
 	.menu-toggle .icon { width: 1rem; height: 1rem; }
 	.admin-main { padding: 1.4rem 1rem 3rem; }
 	.split { grid-template-columns: minmax(0, 1fr); }
+	.split > .dash-side { order: -1; } /* on a phone, what needs attention comes before the lists */
 }
 @media (max-width: 640px) {
 	.container { padding: 0 1rem; }
