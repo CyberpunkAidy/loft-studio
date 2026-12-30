@@ -250,6 +250,24 @@ class Studio extends Model
         return $this->billing()->paused();
     }
 
+    /**
+     * What search engines show under the studio's name (decision 60): up to three of its classes
+     * with dates coming up, and what members can do there.
+     */
+    public function searchDescription(): string
+    {
+        $classes = $this->programs()->where('type', 'class')->where('is_published', true)
+            ->whereHas('sessions', fn ($q) => $q->where('starts_at', '>', now())->where('status', '!=', 'cancelled'))
+            ->orderBy('title')->limit(4)->pluck('title');
+        $list = match (true) {
+            $classes->isEmpty() => '',
+            $classes->count() > 3 => ': '.$classes->take(3)->join(', ').' and more',
+            default => ': '.$classes->join(', ', ' and '),
+        };
+
+        return "Book classes at {$this->name}{$list}. See the schedule, buy class packs and memberships, and sign your waiver online.";
+    }
+
     /** Waivers in force, with the programs they're attached to. */
     public function activeWaivers(): Collection
     {

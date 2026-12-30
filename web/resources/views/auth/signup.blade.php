@@ -1,6 +1,7 @@
 @extends('layouts.platform')
 
 @section('title', 'Start your studio')
+@section('description', "Start your studio on Loft: booking, memberships, waivers, check-in and payments for aerial, pole, yoga and dance studios. Free for {$trialDays} days, no card needed.")
 
 @section('content')
 <div class="narrow" style="margin: 0 auto">

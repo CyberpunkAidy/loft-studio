@@ -1,6 +1,11 @@
 @extends('layouts.studio')
 
 @section('title', 'Schedule')
+{{-- Search engines get one schedule page per studio (decision 60): filtered and dated views point to it. --}}
+@if (! request()->query())
+    @section('description', $studio->searchDescription())
+@endif
+@push('head')<link rel="canonical" href="{{ route('studio.schedule', $studio) }}">@endpush
 
 @section('content')
 @php

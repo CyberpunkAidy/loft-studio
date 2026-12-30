@@ -1,2 +1,4 @@
 User-agent: *
 Disallow:
+
+Sitemap: https://loftstudio.app/sitemap.xml

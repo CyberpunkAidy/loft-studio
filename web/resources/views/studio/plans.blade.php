@@ -1,6 +1,7 @@
 @extends('layouts.studio')
 
 @section('title', 'Plans')
+@section('description', "Memberships, class packs and drop-ins at {$studio->name}. Buy online and book your classes.")
 
 @section('content')
 <div class="page-head">

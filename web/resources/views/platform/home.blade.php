@@ -1,7 +1,7 @@
 @extends('layouts.platform')
 
-@section('title', 'Studio software for one flat price')
-@section('description', "Booking, memberships, waivers, check-in, point of sale and video for class-based studios. {$price} a month, unlimited members and staff, paid straight to your own Stripe account. Free for {$trialDays} days.")
+@section('title', 'Studio software for aerial, pole and dance studios')
+@section('description', "Booking with apparatus spots, memberships, waivers, check-in and video for aerial, pole, yoga and dance studios. {$price} a month, everything included. Free for {$trialDays} days.")
 
 @php
     $feeLabel = rtrim(rtrim(number_format($fee, 2), '0'), '.');
@@ -41,6 +41,9 @@
 
 @push('head')
     <link rel="canonical" href="{{ route('home') }}">
+    @if ($verification = config('loft.marketing.google_site_verification'))
+        <meta name="google-site-verification" content="{{ $verification }}">
+    @endif
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Loft">
     <meta property="og:url" content="{{ route('home') }}">
@@ -128,6 +131,7 @@
             <li><x-icon name="check" /> Parents book every child from one account, with ages and medical notes on the roster.</li>
             <li><x-icon name="check" /> Late cancels and no-shows follow the policy you set.</li>
         </ul>
+        <p class="small">More for <a href="{{ route('for.aerial') }}">aerial studios</a> and <a href="{{ route('for.pole') }}">pole studios</a>.</p>
     </div>
     <figure class="shot shot-phone spotlight-shot">
         <img src="{{ asset('images/home/book-phone.webp') }}" width="600" height="1271" loading="lazy"

@@ -1,6 +1,7 @@
 @extends('layouts.platform')
 
 @section('title', 'Choose a new password')
+@push('head')<meta name="robots" content="noindex">@endpush
 
 @section('content')
 <div class="card auth-card auth">

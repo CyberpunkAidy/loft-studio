@@ -238,11 +238,18 @@ form.inline { display: inline; }
 .owners-faq h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -.035em; font-weight: 700; margin-bottom: 1.25rem; }
 .owners-faq .faq-list { text-align: left; }
 .owners-faq > p { margin-top: 1.25rem; }
+/* The aerial and pole pages (decision 60) reuse the /owners layout. */
+.niche-hero h1 { max-width: 19ch; }
+.owners-point-text { justify-content: flex-start; }
+.niche-extras { max-width: 52rem; margin: 3rem auto 0; padding: clamp(1.4rem, 4vw, 2rem); }
+.niche-extras h2 { font-size: clamp(1.4rem, 3.5vw, 1.8rem); letter-spacing: -.035em; font-weight: 700; margin: 0 0 1rem; }
+.niche-extras .ticks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem 1.5rem; }
 @media (max-width: 760px) {
 	.owners-hero { padding-top: 1rem; }
 	.owners-hero .actions { flex-direction: column; align-items: stretch; }
 	.owners-points { grid-template-columns: minmax(0, 1fr); margin-top: 2rem; }
 	.owners-point { padding: 1.15rem; }
+	.niche-extras .ticks { grid-template-columns: minmax(0, 1fr); }
 	.owners-price .ticks { align-items: flex-start; text-align: left; }
 	.owners-price .actions { flex-direction: column; align-items: stretch; }
 }

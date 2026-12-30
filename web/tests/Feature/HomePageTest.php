@@ -58,7 +58,8 @@ class HomePageTest extends TestCase
     public function test_search_and_social_sites_get_a_description_a_share_image_and_structured_data(): void
     {
         $html = $this->get('/')->assertOk()
-            ->assertSee('<meta name="description" content="Booking, memberships, waivers, check-in, point of sale and video for class-based studios. $49 a month', false)
+            ->assertSee('<title>Studio software for aerial, pole and dance studios · Loft</title>', false)
+            ->assertSee('<meta name="description" content="Booking with apparatus spots, memberships, waivers, check-in and video for aerial, pole, yoga and dance studios. $49 a month', false)
             ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
             ->assertSee('<meta property="og:image" content="'.asset('images/og/loft-home.jpg').'">', false)
             ->assertSee('<meta name="twitter:card" content="summary_large_image">', false)
