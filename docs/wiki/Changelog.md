@@ -2,6 +2,14 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## In review
+
+- **Test studios stay out of search** ([decision 61](Decisions), [Home Page](Home-Page#search-and-sharing))
+  - Studios with no classes coming up, paused studios and demos are left out of the sitemap and marked `noindex`.
+  - Owners can turn search off on Admin → Settings (**Let search engines like Google show your studio**), for example while testing.
+  - `php artisan loft:search` lists which studios are in search and why not; `--hide` and `--show` change one.
+  - A studio's description no longer repeats a class name when two classes share it.
+
 ## 2026-12-30
 
 - **Search: a sitemap, aerial and pole pages, and studio descriptions** ([decision 60](Decisions), [Home Page](Home-Page#search-and-sharing), [#60](https://github.com/CyberpunkAidy/loft-studio/pull/60))

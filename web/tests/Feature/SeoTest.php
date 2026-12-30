@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Studio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,8 +14,13 @@ class SeoTest extends TestCase
     public function test_the_sitemap_lists_lofts_pages_and_real_studios_only(): void
     {
         $real = $this->studio(['slug' => 'real-aerial']);
-        $this->studio(['slug' => 'demo-abc123', 'demo_expires_at' => now()->addDay()]);
-        $this->studio(['slug' => 'paused-pole', 'comped_at' => null, 'trial_ends_at' => now()->subDays(60)]);
+        $demo = $this->studio(['slug' => 'demo-abc123', 'demo_expires_at' => now()->addDay()]);
+        $paused = $this->studio(['slug' => 'paused-pole', 'comped_at' => null, 'trial_ends_at' => now()->subDays(60)]);
+        $hidden = $this->studio(['slug' => 'my-test', 'settings' => ['show_in_search' => false]]);
+        $this->studio(['slug' => 'empty-studio']); // no classes yet
+        foreach ([$real, $demo, $paused, $hidden] as $studio) {
+            $this->classSession($this->program($studio), ['starts_at' => now()->addDays(2)]);
+        }
 
         $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
         $xml = simplexml_load_string($response->getContent());
@@ -29,7 +35,9 @@ class SeoTest extends TestCase
         }
         $this->assertContains(route('studio.schedule', ['studio' => $real]), $locs);
         $this->assertNotContains(route('owners'), $locs);
-        $this->assertEmpty(array_filter($locs, fn ($l) => str_contains($l, 'demo-abc123') || str_contains($l, 'paused-pole')));
+        foreach (['demo-abc123', 'paused-pole', 'my-test', 'empty-studio'] as $slug) {
+            $this->assertEmpty(array_filter($locs, fn ($l) => str_contains($l, $slug)), "{$slug} is in the sitemap");
+        }
         $this->assertStringContainsString('<lastmod>'.$real->updated_at->toDateString().'</lastmod>', $response->getContent());
     }
 
@@ -88,6 +96,8 @@ class SeoTest extends TestCase
         $this->classSession($this->program($studio, ['title' => 'Old Trapeze']), ['starts_at' => now()->subDays(2)]);
         $canonical = '<link rel="canonical" href="'.route('studio.schedule', ['studio' => $studio]).'">';
 
+        $this->classSession($this->program($studio, ['title' => 'Lyra Flow']), ['starts_at' => now()->addDays(3)]); // same name: listed once
+
         $this->get("/{$studio->slug}")->assertOk()
             ->assertSee('<meta name="description" content="Book classes at Skyline Aerial: Lyra Flow and Silks Basics. See the schedule', false)
             ->assertSee($canonical, false)
@@ -107,6 +117,62 @@ class SeoTest extends TestCase
         }
         $this->get('/signup')->assertOk()->assertDontSee('noindex')->assertSee('<meta name="description" content="Start your studio on Loft', false);
         $this->get('/owners')->assertOk()->assertSee('noindex');
+    }
+
+    public function test_studios_without_classes_or_turned_off_stay_out_of_search(): void
+    {
+        $empty = $this->studio();
+        $this->get("/{$empty->slug}")->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->assertSame('There are no classes on its schedule yet.', $empty->searchListing());
+
+        $this->classSession($this->program($empty), ['starts_at' => now()->addDays(2)]);
+        $this->get("/{$empty->slug}")->assertOk()->assertDontSee('noindex');
+        $this->get("/{$empty->slug}/plans")->assertOk()->assertDontSee('noindex');
+
+        $empty->update(['settings' => ['show_in_search' => false]]);
+        $this->get("/{$empty->slug}")->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get("/{$empty->slug}/plans")->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+    }
+
+    public function test_the_owner_turns_search_off_and_on_in_settings(): void
+    {
+        $studio = $this->studio();
+        $owner = $this->userIn($studio, 'owner');
+        $this->actingAs($owner)->get("/{$studio->slug}/admin/settings")->assertOk()
+            ->assertSee('Let search engines like Google show your studio')
+            ->assertSee('Search engines will see your studio once you have classes on your schedule.');
+
+        $form = ['name' => $studio->name, 'accent_color' => '#5b4bf5', 'timezone' => $studio->timezone, 'currency' => $studio->currency] + array_diff_key(Studio::DEFAULT_SETTINGS, ['sales_tax_milli' => 0]);
+        $form = array_filter($form, fn ($v) => ! is_bool($v)); // checkboxes: absent means off
+        $this->put("/{$studio->slug}/admin/settings", $form)->assertSessionHas('success');
+        $this->assertFalse($studio->refresh()->setting('show_in_search'));
+
+        $this->put("/{$studio->slug}/admin/settings", $form + ['show_in_search' => '1'])->assertSessionHas('success');
+        $this->assertTrue($studio->refresh()->setting('show_in_search'));
+    }
+
+    public function test_lofts_owner_lists_hides_and_shows_studios_from_the_command_line(): void
+    {
+        $studio = $this->studio(['slug' => 'my-test', 'name' => 'My Test']);
+        $this->classSession($this->program($studio), ['starts_at' => now()->addDays(2)]);
+        $this->studio(['slug' => 'empty', 'name' => 'Empty']);
+        $this->studio(['slug' => 'demo-x1', 'demo_expires_at' => now()->addDay()]);
+
+        $this->artisan('loft:search')
+            ->expectsTable(['Address', 'Studio', 'In search', 'Why not'], [
+                ['empty', 'Empty', 'no', 'There are no classes on its schedule yet.'],
+                ['my-test', 'My Test', 'yes', ''],
+            ])->assertSuccessful();
+
+        $this->artisan('loft:search my-test --hide')
+            ->expectsOutput('My Test is kept out of search engines and the sitemap. It’s turned off on Settings.')->assertSuccessful();
+        $this->assertFalse($studio->refresh()->listedInSearch());
+        $this->get('/sitemap.xml')->assertDontSee('my-test');
+
+        $this->artisan('loft:search my-test --show')->expectsOutput('My Test is in search engines and the sitemap.')->assertSuccessful();
+        $this->get('/sitemap.xml')->assertSee(route('studio.schedule', ['studio' => $studio]), false);
+        $this->artisan('loft:search nope --hide')->assertFailed();
+        $this->artisan('loft:search --hide')->assertFailed();
     }
 
     public function test_the_new_page_addresses_cant_be_taken_by_a_studio(): void

@@ -7,8 +7,9 @@ use Illuminate\Http\Response;
 
 /**
  * loftstudio.app/sitemap.xml (decision 60): Loft's own pages that belong in search, and the public
- * schedule of every real studio that isn't paused, so each studio can be found by name. Demo
- * studios, sign-in, the ads page and anything behind a sign-in are left out.
+ * schedule of every studio listed in search (Studio::listedInSearch: not a demo, not turned off on
+ * Settings, not paused, with classes coming up), so each studio can be found by name. Sign-in, the
+ * ads page and anything behind a sign-in are left out.
  */
 class SitemapController extends Controller
 {
@@ -18,7 +19,7 @@ class SitemapController extends Controller
             ->map(fn (string $name) => ['loc' => route($name), 'lastmod' => null]);
 
         Studio::query()->whereNull('demo_expires_at')->orderBy('id')->each(function (Studio $studio) use ($urls) {
-            if (! $studio->isPaused()) {
+            if ($studio->listedInSearch()) {
                 $urls->push(['loc' => route('studio.schedule', ['studio' => $studio]), 'lastmod' => $studio->updated_at?->toDateString()]);
             }
         });
