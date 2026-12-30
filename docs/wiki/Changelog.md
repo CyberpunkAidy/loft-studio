@@ -2,17 +2,14 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
-## In review
+## 2026-12-30
 
-- **Search: a sitemap, aerial and pole pages, and studio descriptions** ([decision 60](Decisions), [Home Page](Home-Page#search-and-sharing))
+- **Search: a sitemap, aerial and pole pages, and studio descriptions** ([decision 60](Decisions), [Home Page](Home-Page#search-and-sharing), [#60](https://github.com/CyberpunkAidy/loft-studio/pull/60))
   - New pages for owners searching by discipline: `/aerial-studio-software` and `/pole-studio-software`, linked from the footer and the home page.
   - `/sitemap.xml` lists Loft's pages and every real studio's schedule; `robots.txt` points to it.
   - The home page title now says "aerial, pole and dance studios". Studio schedule and plans pages get a description; filtered schedules point to the main one.
   - Demo studios, sign-in and password pages, and one-time links are kept out of search.
   - Google Search Console can be verified with a DNS record, or with `GOOGLE_SITE_VERIFICATION`.
-
-## 2026-12-30
-
 - **Staff invitations last 7 days, with Resend invite** ([decision 59](Decisions), [Email](Email#staff-invitations), [#59](https://github.com/CyberpunkAidy/loft-studio/pull/59))
   - New staff get a studio-branded email ("Join *Studio* on Loft") with a link to choose a password that works for 7 days, instead of the one-hour password reset link. It lands them in the admin.
   - The Staff page shows **Hasn’t signed in yet** with the invitation date, and **Resend invite** sends a fresh link. Signing in any way clears it.
