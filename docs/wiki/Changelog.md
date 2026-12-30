@@ -2,6 +2,14 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
+## In review
+
+- **A fuller dashboard** ([decision 58](Decisions), [Features](Features#staff-studioadmin))
+  - **Needs attention:** failed payments, memberships paid in person or brought over that end this week (unless the next month is already recorded), people booked this week without a signed waiver, and plans sent to pay that are still waiting. Up to five names each, linked; "Nothing needs you right now" when it's clear. First on a phone.
+  - **Next 7 days:** a row a day with classes, seats booked, full classes, waitlist and cancellations, each linking to that day's sessions.
+  - **Recent activity:** the latest 12 things that happened (sign-ups, bookings, purchases, waivers), linked to each member.
+  - **New numbers:** new members in the last 30 days, check-ins in the last 7 days, and last month's sales by the same time under this month's.
+
 ## 2026-12-18
 
 - **A warning when a class has no dates** ([Features](Features#staff-studioadmin), [#57](https://github.com/CyberpunkAidy/loft-studio/pull/57))

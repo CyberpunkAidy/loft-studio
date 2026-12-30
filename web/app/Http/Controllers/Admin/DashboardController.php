@@ -7,6 +7,7 @@ use App\Models\MemberRiskScore;
 use App\Models\StripeEvent;
 use App\Models\Studio;
 use App\Services\ChurnScores;
+use App\Services\Dashboard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, Studio $studio): View|RedirectResponse
+    public function __invoke(Request $request, Studio $studio, Dashboard $dashboard): View|RedirectResponse
     {
         if (! $request->user()->hasRoleIn($studio, 'admin')) {
             return redirect()->route('studio.admin.checkin'); // instructors live on the check-in screen
@@ -36,17 +37,29 @@ class DashboardController extends Controller
             ['done' => $studio->imports()->where('status', 'done')->exists(), 'label' => 'Moving from another system? Import your members', 'url' => route('studio.admin.imports.index')],
         ];
 
+        // Sales so far this month, and last month up to the same day and time, to compare (decision 58).
+        $monthStart = $studio->localNow()->startOfMonth();
+        $sales = fn ($from, $to) => (int) $studio->orders()->where('status', 'paid')->where('currency', $studio->currency)
+            ->where('paid_at', '>=', $from->copy()->utc())->where('paid_at', '<', $to->copy()->utc())->sum(DB::raw('total_cents - refunded_cents'));
+        $lastMonthStart = $monthStart->copy()->subMonthNoOverflow();
+        $sameTimeLastMonth = $studio->localNow()->subMonthNoOverflow();
+
         return view('admin.dashboard', [
             'todaySessions' => $todaySessions,
             'checklist' => $checklist,
+            'attention' => $dashboard->attention($studio),
+            'week' => $dashboard->week($studio),
+            'activity' => $dashboard->activity($studio),
             'stats' => [
                 'members' => $studio->studioUsers()->where('role', 'member')->count(),
                 'at_risk' => ($day = app(ChurnScores::class)->latestDay($studio))
                     ? MemberRiskScore::where('studio_id', $studio->id)->where('model_version', ChurnScores::MODEL)->whereDate('as_of', $day)->where('level', 'high')->count()
                     : null,
                 'to_pick_up' => $studio->orders()->where('status', 'paid')->where('fulfillment_status', 'to_pick_up')->count(),
-                'sales_month' => (int) $studio->orders()->where('status', 'paid')->where('currency', $studio->currency)
-                    ->where('paid_at', '>=', $studio->localNow()->startOfMonth()->utc())->sum(DB::raw('total_cents - refunded_cents')),
+                'sales_month' => $sales($monthStart, now()->addMinute()),
+                'sales_last_month' => $sales($lastMonthStart, $sameTimeLastMonth),
+                'new_members' => $studio->studioUsers()->where('role', 'member')->where('created_at', '>=', now()->subDays(30))->count(),
+                'attended_week' => $studio->bookings()->where('status', 'attended')->where('attended_at', '>=', now()->subDays(7))->count(),
                 'memberships' => $studio->entitlements()->where('kind', 'subscription')->where('status', 'active')->count(),
                 'past_due' => $studio->entitlements()->where('status', 'past_due')->count(),
                 'bookings_week' => $studio->bookings()->where('booked_at', '>=', now()->subDays(7))->whereNotIn('status', ['cancelled'])->count(),
