@@ -30,6 +30,19 @@ Keep these true, or change the page:
 - `<meta name="description">` on the home and pricing pages, from `@section('description')` in `layouts/base`.
 - Open Graph and Twitter tags, a canonical link, and the share image `public/images/og/loft-home.jpg` (1200×630). **The share image has "$49" and "30 days" drawn into it.** Make it again if the price or trial changes.
 - JSON-LD with a `SoftwareApplication` (with the price from config) and an `FAQPage` built from the same questions shown on the page.
+- **The home page title** is "Studio software for aerial, pole and dance studios", the words owners search for ([decision 60](Decisions)).
+- **`/sitemap.xml`** (`SitemapController`) lists the home, pricing, aerial, pole, demo, sign-up, terms and privacy pages, and the schedule page of every real studio that isn't paused. `public/robots.txt` points to it.
+- **Kept out of search** with `<meta name="robots" content="noindex">`: `/owners`, demo studios (in `layouts/studio`), sign-in and password pages, welcome and pay links, and the demo's waiting page.
+- **Studio pages:** the schedule's description names up to three classes with dates coming up (`Studio::searchDescription()`); the plans page has its own. Filtered or dated schedule views have a canonical link to the main schedule and no description.
+- **Google Search Console:** verify `loftstudio.app` with a DNS record (best), or put the token from Google's "HTML tag" method in `GOOGLE_SITE_VERIFICATION` on Render; the home page then shows the tag. Submit `https://loftstudio.app/sitemap.xml` once verified.
+
+## The aerial and pole pages
+
+`/aerial-studio-software` and `/pole-studio-software` are for owners who search by discipline ([decision 60](Decisions)). Both use `platform/_niche.blade.php`, the `/owners` layout: a hero with the demo and sign-up buttons, points with screenshots, an "Also included" list, the price card and questions with `FAQPage` data. Each page passes its own words, and the price, trial and fee come from `PlatformController::marketing`.
+
+- **Indexed**, with a canonical link and Open Graph tags; linked from the footer, from the home page's apparatus section, and from each other.
+- **No Meta pixel and no email-me-the-link form**, unlike `/owners`. The Privacy Policy lists the pages that load the pixel; add these there before adding it.
+- **Only claims the product backs.** The pole page's pictures are `pole-checkin.webp` (the check-in roster for a pole class, with numbered poles) and `pole-course-phone.webp` (Pole Fundamentals with the Intro to Pole series), taken from a demo studio.
 
 ## Screenshots
 
@@ -96,8 +109,11 @@ Phone visitors (`max-width: 760px`; hidden on bigger screens) see **On your phon
 | Numbers it shows, and the calculator's starting values | `PlatformController::marketing`, shared with `/pricing` |
 | The calculator | `platform/_calculator.blade.php`, also on `/pricing`; in the browser, `public/js/app.js` (`[data-calc]`), the same sum as the controller |
 | Styles | `public/css/app.css`, "Marketing (platform home)" |
-| Tests | `tests/Feature/HomePageTest.php` |
+| Tests | `tests/Feature/HomePageTest.php`, `tests/Feature/SeoTest.php` |
+| The aerial and pole pages | `platform/aerial.blade.php`, `platform/pole.blade.php`, sharing `platform/_niche.blade.php` |
+| Sitemap | `SitemapController`, `resources/views/sitemap.blade.php`; `public/robots.txt` |
 
 ## To set up
 
+- **Google Search Console** (optional, free): add `loftstudio.app` as a Domain property and add the TXT record Google gives you in Porkbun (Domain → DNS). Or choose the URL-prefix property's "HTML tag" method and put just the `content` value in `GOOGLE_SITE_VERIFICATION` on Render. Then submit `https://loftstudio.app/sitemap.xml` under Sitemaps.
 - **Forward `hello@loftstudio.app`** in Porkbun (Domain → Email forwarding), as with `privacy@` ([Legal](Legal)).

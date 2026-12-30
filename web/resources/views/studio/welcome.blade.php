@@ -1,6 +1,7 @@
 @extends('layouts.studio')
 
 @section('title', 'Welcome')
+@push('head')<meta name="robots" content="noindex">@endpush
 
 @section('content')
 <div class="card auth-card auth">

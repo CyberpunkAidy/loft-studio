@@ -119,11 +119,15 @@ return [
     */
     'marketing' => [
         'meta_pixel_id' => env('META_PIXEL_ID', env('APP_ENV') === 'production' ? '1477938097807772' : null),
+        // Google Search Console's HTML-tag check (decision 60): the code from its "HTML tag" option, if
+        // that's how the site is verified. Public, not a secret. Empty: no tag.
+        'google_site_verification' => env('GOOGLE_SITE_VERIFICATION'),
     ],
 
     'reserved_slugs' => [
         'admin', 'api', 'app', 'account', 'billing', 'blog', 'css', 'dashboard', 'docs', 'favicon', 'forgot-password',
         'demo', 'help', 'home', 'images', 'img', 'js', 'join', 'login', 'logout', 'mail', 'owners', 'platform', 'pricing', 'privacy',
+        'aerial-studio-software', 'pole-studio-software', 'sitemap',
         'register', 'reset-password', 'robots', 'send-link', 'signup', 'static', 'storage', 'stripe', 'studios', 'support', 'twilio',
         'terms', 'up', 'www',
     ],

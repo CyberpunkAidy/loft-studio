@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\StudioSignupController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\SendLinkController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\Studio;
 use App\Http\Controllers\StudioBillingWebhookController;
@@ -28,6 +29,10 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 Route::get('/', [PlatformController::class, 'home'])->name('home');
 Route::get('/pricing', [PlatformController::class, 'pricing'])->name('pricing');
 Route::get('/owners', [PlatformController::class, 'owners'])->name('owners'); // where ads point
+// Pages for people searching for studio software by discipline, and the sitemap (decision 60).
+Route::get('/aerial-studio-software', [PlatformController::class, 'aerial'])->name('for.aerial');
+Route::get('/pole-studio-software', [PlatformController::class, 'pole'])->name('for.pole');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/terms', [PlatformController::class, 'terms'])->name('terms');
 Route::get('/privacy', [PlatformController::class, 'privacy'])->name('privacy');
 // "Email me a link for my computer", for phone visitors (decision 50).

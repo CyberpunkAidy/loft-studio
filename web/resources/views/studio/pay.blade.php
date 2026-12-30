@@ -1,6 +1,7 @@
 @extends('layouts.studio')
 
 @section('title', $payment->plan->name)
+@push('head')<meta name="robots" content="noindex">@endpush
 
 @section('content')
 @php

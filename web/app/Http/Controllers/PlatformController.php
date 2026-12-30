@@ -36,6 +36,18 @@ class PlatformController extends Controller
         return view('platform.owners', $this->marketing($billing));
     }
 
+    /** loftstudio.app/aerial-studio-software: for people searching for software for an aerial studio (decision 60). */
+    public function aerial(StudioBilling $billing): View
+    {
+        return view('platform.aerial', $this->marketing($billing));
+    }
+
+    /** loftstudio.app/pole-studio-software: the same, for pole studios (decision 60). */
+    public function pole(StudioBilling $billing): View
+    {
+        return view('platform.pole', $this->marketing($billing));
+    }
+
     /** The price of Loft for a studio (decisions 36 and 40): monthly or yearly, locked while subscribed. */
     public function pricing(StudioBilling $billing): View
     {

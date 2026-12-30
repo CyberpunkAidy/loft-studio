@@ -1,6 +1,7 @@
 @extends('layouts.platform')
 
 @section('title', 'Setting up your demo')
+@push('head')<meta name="robots" content="noindex">@endpush
 
 @push('head')<noscript><meta http-equiv="refresh" content="5"></noscript>@endpush
 

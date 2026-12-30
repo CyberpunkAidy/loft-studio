@@ -1,5 +1,8 @@
 @extends('layouts.base')
 
+@if ($studio->isDemo())
+    @push('head')<meta name="robots" content="noindex">@endpush
+@endif
 @section('body')
 @php
     $me = auth()->user();
