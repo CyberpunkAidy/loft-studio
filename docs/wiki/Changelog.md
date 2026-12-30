@@ -2,14 +2,6 @@
 
 Every change to the web app, newest first. Each links to its pull request. All were merged into `main` and deployed to Render automatically. Dates are UTC.
 
-## In review
-
-- **Staff invitations last 7 days, with Resend invite** ([decision 59](Decisions), [Email](Email#staff-invitations))
-  - New staff get a studio-branded email ("Join *Studio* on Loft") with a link to choose a password that works for 7 days, instead of the one-hour password reset link. It lands them in the admin.
-  - The Staff page shows **Hasn’t signed in yet** with the invitation date, and **Resend invite** sends a fresh link. Signing in any way clears it.
-  - Staff invited before this whose link ran out unused show the button too.
-
-## 2026-12-30
 
 - **A fuller dashboard** ([decision 58](Decisions), [Features](Features#staff-studioadmin), [#58](https://github.com/CyberpunkAidy/loft-studio/pull/58))
   - **Needs attention:** failed payments, memberships paid in person or brought over that end this week (unless the next month is already recorded), people booked this week without a signed waiver, and plans sent to pay that are still waiting. Up to five names each, linked; "Nothing needs you right now" when it's clear. First on a phone.
