@@ -5,7 +5,11 @@
 @section('content')
 <div class="card auth-card auth">
     <h1>Welcome to {{ $studio->name }}</h1>
-    <p class="muted">{{ $studio->name }} now takes bookings and payments here. Choose a password for <strong>{{ $member->email }}</strong> to book classes, manage your family and see your plans.</p>
+    @if ($staffRole)
+        <p class="muted">You’ve been added to {{ $studio->name }} as {{ $staffRole === 'instructor' ? 'an instructor' : ($staffRole === 'owner' ? 'an owner' : 'an admin') }}. Choose a password for <strong>{{ $member->email }}</strong> to sign in{{ $staffRole === 'instructor' ? ' and open check-in' : '' }}.</p>
+    @else
+        <p class="muted">{{ $studio->name }} now takes bookings and payments here. Choose a password for <strong>{{ $member->email }}</strong> to book classes, manage your family and see your plans.</p>
+    @endif
     <form method="post" action="{{ request()->fullUrl() }}" class="form">
         @csrf
         <x-field name="password" label="Password" type="password" autocomplete="new-password" minlength="8" required hint="At least 8 characters." />

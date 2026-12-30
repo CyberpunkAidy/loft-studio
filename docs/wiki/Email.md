@@ -39,6 +39,10 @@ Members imported from another system ([Data Import](Data-Import)) hear nothing u
 | Invitation (“*Studio* has a new booking system”) | When staff press Send invitations, or remind those who haven't come in | press (reminders three days apart) |
 | Keep your *plan* going | A week before an imported membership ends, to invited members who haven't started it in Loft | membership |
 
+## Staff invitations
+
+Someone added on the Staff page who is new to Loft, or was imported and never signed in, gets a studio-branded, transactional invitation (`App\Services\StaffInvitations`, [decision 59](Decisions)): “Join *Studio* on Loft”, who added them and as what, and **Choose your password**. The link is the signed welcome link imported members get, lasting 7 days, and stops working once used. **Resend invite** on the Staff page sends a fresh one (at most once a minute) until they sign in.
+
 ## Automations
 
 Admin → Automations: emails and texts a studio sets up once that then go out by themselves (`App\Services\Automations`). Each is off until the studio turns it on, and goes by email, text or both.
@@ -65,7 +69,7 @@ Admin → Automations: emails and texts a studio sets up once that then go out b
 | `resources/views/mail/layout.blade.php` | The shell every HTML email uses |
 | `mail/studio-message` (+ `-text`) | Every studio email (`App\Mail\StudioMessage`) |
 | `mail/loft-notice` (+ `-text`) | Emails from Loft to a studio's owners about its Loft subscription (`App\Mail\LoftNotice`; [Loft Subscription](Loft-Subscription#emails-to-owners)) |
-| `mail/password` (+ `-text`) | Password resets and staff invitations (`ResetPassword::toMailUsing` in `AppServiceProvider`) |
+| `mail/password` (+ `-text`) | Password resets (`ResetPassword::toMailUsing` in `AppServiceProvider`) |
 | `components/mail/button`, `components/mail/headline` | Shared pieces |
 
 - **Look:** styled like the site: warm off-white background, a white rounded card with a color strip, Bricolage Grotesque headings, pill buttons.

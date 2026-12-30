@@ -7,7 +7,10 @@ use App\Listeners\StudioTexts;
 use App\Models\Studio;
 use App\Services\Messages;
 use App\Services\Mux\MuxClient;
+use App\Services\StaffInvitations;
 use App\Services\Stripe\StripeClient;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -37,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(StudioEmails::class);
         Event::subscribe(StudioTexts::class);
         Event::listen(MessageSent::class, fn (MessageSent $event) => app(Messages::class)->markSent($event));
+        // Signing in, or choosing a password any way, finishes the invitations waiting on that person (decisions 37 and 59).
+        Event::listen([Login::class, PasswordReset::class], fn (Login|PasswordReset $event) => StaffInvitations::signedIn((int) $event->user->getAuthIdentifier()));
 
         // Explicit binding runs before implicit ones, so {program}, {booking}, … under {studio}
         // always resolve through the studio's relationships (scoped bindings), whatever the controller signature.

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\UserResource;
 use App\Models\User;
+use App\Services\StaffInvitations;
 use App\Support\ApiException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class TokenController extends Controller
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw new ApiException('invalid_credentials', 'That email and password don’t match an account.', 422);
         }
+        StaffInvitations::signedIn($user->id); // as a web sign-in does (decision 59)
 
         return self::issued($user, $data['device_name']);
     }

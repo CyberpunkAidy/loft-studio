@@ -23,7 +23,7 @@ A banner on every page of a demo says what it is and when it's deleted. The page
 
 | What | How |
 |---|---|
-| Send email | `Messages` logs every email from a demo studio as suppressed and sends nothing. Staff invitations skip the password-set email, and password resets for demo accounts send nothing. |
+| Send email | `Messages` logs every email from a demo studio as suppressed and sends nothing. Staff invitations are logged as suppressed like any other email, and password resets for demo accounts send nothing. |
 | Take or refund payments, or open Stripe accounts | The `demo.off` middleware sends these back with a note: connecting Stripe, card readers, member checkout, the shop checkout and refunds. The Payments page explains instead. |
 | Subscribe to Loft | Demos are comped. The Subscription page says what it would show in a real studio, and the referral card is hidden. |
 | Upload video to Mux | `demo.off:video` on uploads. |

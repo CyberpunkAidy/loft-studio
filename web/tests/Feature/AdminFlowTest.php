@@ -239,6 +239,7 @@ class AdminFlowTest extends TestCase
     public function test_staff_invites_and_roles(): void
     {
         Notification::fake();
+        Mail::fake();
         $studio = $this->studio();
         $owner = $this->userIn($studio, 'owner');
         $existing = $this->userIn($studio, 'member');
@@ -248,7 +249,8 @@ class AdminFlowTest extends TestCase
         $this->post("/{$studio->slug}/admin/staff", ['email' => 'new@example.com', 'first_name' => 'Cam', 'last_name' => 'Rivera', 'role' => 'instructor'])->assertSessionHas('success');
         $cam = User::where('email', 'new@example.com')->sole();
         $this->assertTrue($cam->hasRoleIn($studio, 'instructor'));
-        Notification::assertSentTo($cam, ResetPassword::class);
+        Mail::assertQueued(StudioMessage::class, fn ($m) => $m->kind === 'staff_invitation' && $m->hasTo('new@example.com')); // decision 59
+        Notification::assertNotSentTo($cam, ResetPassword::class);
 
         $this->post("/{$studio->slug}/admin/staff", ['email' => $existing->email, 'role' => 'admin'])->assertSessionHas('success');
         $this->assertTrue($existing->fresh()->hasRoleIn($studio, 'admin'));
